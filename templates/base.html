@@ -2334,7 +2334,7 @@ html, body { max-width:100%; overflow-x:hidden; }
         </div>
 
         <div class="nav-item">
-            <button type="button" aria-expanded="false" class="nav-link js-menu-toggle {% if request.resolver_match.url_name == 'chart_of_accounts' or request.resolver_match.url_name == 'report_mapping' or request.resolver_match.url_name == 'journal_list' or request.resolver_match.url_name == 'journal_create' or request.resolver_match.url_name == 'journal_detail' or request.resolver_match.url_name == 'journal_edit' or request.resolver_match.url_name == 'accounting_import_excel' or request.resolver_match.url_name == 'bulk_update_menu' or request.resolver_match.url_name == 'bulk_update_vendors' or request.resolver_match.url_name == 'bulk_update_items' or request.resolver_match.url_name == 'bulk_update_customers' or request.resolver_match.url_name == 'bulk_update_report' %}active{% endif %}">
+            <button type="button" aria-expanded="false" class="nav-link js-menu-toggle {% if request.resolver_match.url_name == 'chart_of_accounts' or request.resolver_match.url_name == 'report_mapping' or request.resolver_match.url_name == 'journal_list' or request.resolver_match.url_name == 'journal_create' or request.resolver_match.url_name == 'journal_detail' or request.resolver_match.url_name == 'journal_edit' or request.resolver_match.url_name == 'accounting_import_excel' or request.resolver_match.url_name == 'bulk_import_home' or request.resolver_match.url_name == 'bulk_import_document' or request.resolver_match.url_name == 'bulk_update_menu' or request.resolver_match.url_name == 'bulk_update_vendors' or request.resolver_match.url_name == 'bulk_update_items' or request.resolver_match.url_name == 'bulk_update_customers' or request.resolver_match.url_name == 'bulk_update_report' %}active{% endif %}">
                 <span class="mini-icon"><span class="ui-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h3M14 12h3M7 16h3M14 16h3"/></svg></span></span>
                 Accounting ▾
             </button>
@@ -2347,10 +2347,17 @@ html, body { max-width:100%; overflow-x:hidden; }
                 <a href="{% url 'accounting_import_excel' %}" class="dropdown-item">Simple Journal Excel</a>
 
                 <div class="menu-divider"></div>
-                <div class="menu-label">Bulk Update</div>
-                <a href="{% url 'bulk_update_vendors' %}" class="dropdown-item {% if request.resolver_match.url_name == 'bulk_update_vendors' %}active{% endif %}">Update Vendors</a>
-                <a href="{% url 'bulk_update_items' %}" class="dropdown-item {% if request.resolver_match.url_name == 'bulk_update_items' or request.resolver_match.url_name == 'bulk_update_menu' %}active{% endif %}">Update Items</a>
-                <a href="{% url 'bulk_update_customers' %}" class="dropdown-item {% if request.resolver_match.url_name == 'bulk_update_customers' %}active{% endif %}">Update Customers</a>
+                {% if request.user.is_superuser or request.user.profile.user_type != "client" %}
+                <div class="menu-label">Bulk Import</div>
+                <a href="{% url 'bulk_import_home' %}" class="dropdown-item">All Excel Imports</a>
+                <a href="{% url 'vendor_import_excel' %}" class="dropdown-item">Import Vendors</a>
+                <a href="{% url 'stock_item_import_excel' %}" class="dropdown-item">Import Items</a>
+                <a href="{% url 'customer_import_excel' %}" class="dropdown-item">Import Customers</a>
+                <a href="{% url 'bulk_import_document' 'purchase-bills' %}" class="dropdown-item">Import Purchase Bills</a>
+                <a href="{% url 'bulk_import_document' 'sales-invoices' %}" class="dropdown-item">Import Sales Invoices</a>
+                <a href="{% url 'bulk_import_document' 'vendor-payments' %}" class="dropdown-item">Import Vendor Payments</a>
+                <a href="{% url 'bulk_import_document' 'customer-receipts' %}" class="dropdown-item">Import Customer Receipts</a>
+                {% endif %}
             </div>
         </div>
 <div class="nav-item">

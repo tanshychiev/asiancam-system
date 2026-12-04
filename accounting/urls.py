@@ -1,10 +1,14 @@
 from django.urls import path
 
-from . import views, report_pages
+from . import views, report_pages, bulk_import
 from .report_exports import export_accounting_report
 
 
 urlpatterns = [
+    path("bulk-import/", bulk_import.bulk_import_home, name="bulk_import_home"),
+    path("bulk-import/<str:kind>/", bulk_import.bulk_import_document, name="bulk_import_document"),
+    path("bulk-import/<str:kind>/sample/", bulk_import.bulk_import_sample, name="bulk_import_sample"),
+
     # =====================================================
     # Chart of Accounts
     # =====================================================
@@ -36,7 +40,7 @@ urlpatterns = [
     # =====================================================
     # Bulk Update - 3 Real Functions
     # =====================================================
-    path("bulk-update/", views.bulk_update_items, name="bulk_update_menu"),
+    path("bulk-update/", bulk_import.bulk_import_home, name="bulk_update_menu"),
     path("bulk-update/vendors/", views.bulk_update_vendors, name="bulk_update_vendors"),
     path("bulk-update/items/", views.bulk_update_items, name="bulk_update_items"),
     path("bulk-update/customers/", views.bulk_update_customers, name="bulk_update_customers"),

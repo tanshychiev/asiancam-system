@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Import {{ title }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:1000px;margin:24px auto;padding:24px">
+  <a href="{% url 'bulk_import_home' %}">← Bulk Import</a>
+  <h2>Import {{ title }}</h2>
+  <p>Company: {{ company.name }} · Excel .xlsx · up to 2,000 rows · USD</p>
+  <ol>
+    <li>Download the sample and replace the example with your own records.</li>
+    <li>Use existing master data and account codes. Repeat header values for multiple lines under one document number.</li>
+    <li>Validate Excel to check the file without saving, then select the same file again and import.</li>
+  </ol>
+  <p><a class="btn btn-light" href="{% url 'bulk_import_sample' kind %}">Download Sample Excel</a></p>
+  {% if errors %}
+    <div role="alert" style="background:#fff0ee;color:#952b24;padding:16px;border-radius:8px">
+      <strong>Import failed. No records from this file were saved.</strong>
+      <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    </div>
+  {% elif validated %}
+    <p role="status" style="color:#08783e">Validation passed for {{ count }} document(s). No records saved. Select the same file and click Import &amp; Post.</p>
+  {% elif imported %}
+    <p role="status" style="color:#08783e">{{ count }} document(s) imported and posted successfully.</p>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data" style="display:grid;gap:16px;margin-top:20px">
+    {% csrf_token %}
+    <label>Excel file <input type="file" name="file" accept=".xlsx" required></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-light" name="action" value="validate">Validate Excel</button>
+      <button class="btn" name="action" value="import" onclick="return confirm('Post all documents and their accounting journals? Existing document numbers will be rejected.')">Import &amp; Post</button>
+    </div>
+  </form>
+  <p style="margin-top:16px">Any invalid row or duplicate document rejects the entire file. No existing transaction is overwritten.</p>
+</div>
+{% endblock %}

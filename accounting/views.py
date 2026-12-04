@@ -943,7 +943,7 @@ def get_bulk_page_data(bulk_type):
 
 @login_required
 def bulk_update_vendors(request):
-    return bulk_update_menu(request, bulk_type="vendors")
+    return redirect("vendor_import_excel")
 
 
 @login_required
