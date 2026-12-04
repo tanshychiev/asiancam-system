@@ -1,31 +1,44 @@
 {% extends "base.html" %}
 {% block title %}Bulk Import{% endblock %}
+{% block extra_css %}{% include "accounting/bulk_import_styles.html" %}{% endblock %}
 {% block content %}
-<div class="card" style="max-width:1100px;margin:24px auto;padding:24px">
-  <h2>Bulk Import</h2>
-  <p>Download an Excel sample and import records for {{ company.name }}.</p>
-  <h3>Master Data</h3>
-  <p>Imports can add new records and update matching existing records.</p>
-  <div style="display:flex;gap:12px;flex-wrap:wrap;margin:16px 0">
-    <div><a class="btn" href="{% url 'vendor_import_excel' %}">Import Vendors</a> <a class="btn btn-light" href="{% url 'vendor_import_sample' %}">Download Sample</a></div>
-    <div><a class="btn" href="{% url 'stock_item_import_excel' %}">Import Items</a> <a class="btn btn-light" href="{% url 'stock_item_import_sample' %}">Download Sample</a></div>
-    <div><a class="btn" href="{% url 'customer_import_excel' %}">Import Customers</a> <a class="btn btn-light" href="{% url 'customer_import_sample' %}">Download Sample</a></div>
-  </div>
-  <h3>Transactions</h3>
-  <p>New transaction imports validate and reject duplicate document numbers. Do not use them to edit posted records.</p>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0">
-    {% for key,label in types %}
-    <div style="border:1px solid #d5e7ee;border-radius:12px;padding:16px">
-      <h3>{{ label }}</h3>
-      <a class="btn" href="{% url 'bulk_import_document' key %}">Import Excel</a>
-      <a class="btn btn-light" href="{% url 'bulk_import_sample' key %}">Download Sample</a>
+<div class="bi-shell">
+  <header class="bi-hero">
+    <div>
+      <div class="bi-eyebrow">Accounting / Excel workspace</div>
+      <h1>Bulk Import</h1>
+      <p class="bi-subtitle">Import master data and accounting transactions from Excel. Choose the correct record type below.</p>
     </div>
-    {% endfor %}
-    <div style="border:1px solid #d5e7ee;border-radius:12px;padding:16px">
-      <h3>Journal Entries</h3>
-      <a class="btn" href="{% url 'accounting_import_excel' %}">Import Excel</a>
-      <a class="btn btn-light" href="{% url 'download_journal_import_sample' %}">Download Sample</a>
-    </div>
-  </div>
+    <div class="bi-company"><small>Working company</small><strong>{{ company.name }}</strong></div>
+  </header>
+  <section class="bi-section">
+    <div class="bi-section-title"><div><h2>Master Data</h2><p>Create new records or update matching existing records.</p></div><span class="bi-count">3 types</span></div>
+    {% url 'vendor_import_excel' as import_url %}{% url 'vendor_import_sample' as sample_url %}
+    {% include "accounting/bulk_import_row.html" with theme="master" icon="V" title="Vendors" detail="Supplier codes, names, contact information and opening balances." action="Import Vendors" %}
+    {% url 'stock_item_import_excel' as import_url %}{% url 'stock_item_import_sample' as sample_url %}
+    {% include "accounting/bulk_import_row.html" with theme="master" icon="I" title="Items / Products" detail="Item codes, descriptions, prices and inventory settings." action="Import Items" %}
+    {% url 'customer_import_excel' as import_url %}{% url 'customer_import_sample' as sample_url %}
+    {% include "accounting/bulk_import_row.html" with theme="master" icon="C" title="Customers" detail="Customer names, codes, contacts and addresses." action="Import Customers" %}
+  </section>
+  <section class="bi-section">
+    <div class="bi-section-title"><div><h2>Purchasing &amp; Payables</h2><p>Record supplier bills and money paid to vendors.</p></div><span class="bi-count">2 types</span></div>
+    {% url 'bulk_import_document' 'purchase-bills' as import_url %}{% url 'bulk_import_sample' 'purchase-bills' as sample_url %}
+    {% include "accounting/bulk_import_row.html" with theme="purchase-bills" icon="PB" title="Purchase Bills" tag="Payable" detail="Record new supplier bills for purchases and expenses." action="Import Bills" %}
+    {% url 'bulk_import_document' 'vendor-payments' as import_url %}{% url 'bulk_import_sample' 'vendor-payments' as sample_url %}
+    {% include "accounting/bulk_import_row.html" with theme="vendor-payments" icon="↗" title="Vendor Payments" tag="Money out" detail="Pay existing supplier bills. Reduces accounts payable." action="Import Payments" %}
+  </section>
+  <section class="bi-section">
+    <div class="bi-section-title"><div><h2>Sales &amp; Receivables</h2><p>Record customer invoices and money received.</p></div><span class="bi-count">2 types</span></div>
+    {% url 'bulk_import_document' 'sales-invoices' as import_url %}{% url 'bulk_import_sample' 'sales-invoices' as sample_url %}
+    {% include "accounting/bulk_import_row.html" with theme="sales-invoices" icon="SI" title="Sales Invoices" tag="Receivable" detail="Create new invoices for customer sales." action="Import Invoices" %}
+    {% url 'bulk_import_document' 'customer-receipts' as import_url %}{% url 'bulk_import_sample' 'customer-receipts' as sample_url %}
+    {% include "accounting/bulk_import_row.html" with theme="customer-receipts" icon="↙" title="Customer Receipts" tag="Money in" detail="Collect payments against existing customer invoices." action="Import Receipts" %}
+  </section>
+  <section class="bi-section">
+    <div class="bi-section-title"><div><h2>General Accounting</h2><p>Import debit and credit journal lines.</p></div><span class="bi-count">1 type</span></div>
+    {% url 'accounting_import_excel' as import_url %}{% url 'download_journal_import_sample' as sample_url %}
+    {% include "accounting/bulk_import_row.html" with theme="journal" icon="JE" title="Journal Entries" tag="General ledger" detail="Import balanced debit and credit accounting entries." action="Import Journals" %}
+  </section>
+  <div class="bi-footer"><strong>Tip:</strong> Download the sample for the specific record type. Transaction imports reject duplicate document numbers and do not overwrite existing transactions.</div>
 </div>
 {% endblock %}

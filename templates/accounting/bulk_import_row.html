@@ -1,0 +1,13 @@
+<div class="bi-row bi-theme-{{ theme }}">
+  <div class="bi-row-info">
+    <div class="bi-icon" aria-hidden="true">{{ icon }}</div>
+    <div>
+      <div class="bi-row-title"><h3>{{ title }}</h3>{% if tag %}<span class="bi-tag">{{ tag }}</span>{% endif %}</div>
+      <p>{{ detail }}</p>
+    </div>
+  </div>
+  <div class="bi-actions">
+    <a class="bi-action" href="{{ sample_url }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Sample Excel</a>
+    <a class="bi-action bi-action-primary" href="{{ import_url }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg> {{ action }}</a>
+  </div>
+</div>

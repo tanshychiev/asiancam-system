@@ -1,34 +1,69 @@
 {% extends "base.html" %}
 {% block title %}Import {{ title }}{% endblock %}
+{% block extra_css %}{% include "accounting/bulk_import_styles.html" %}{% endblock %}
 {% block content %}
-<div class="card" style="max-width:1000px;margin:24px auto;padding:24px">
-  <a href="{% url 'bulk_import_home' %}">← Bulk Import</a>
-  <h2>Import {{ title }}</h2>
-  <p>Company: {{ company.name }} · Excel .xlsx · up to 2,000 rows · USD</p>
-  <ol>
-    <li>Download the sample and replace the example with your own records.</li>
-    <li>Use existing master data and account codes. Repeat header values for multiple lines under one document number.</li>
-    <li>Validate Excel to check the file without saving, then select the same file again and import.</li>
-  </ol>
-  <p><a class="btn btn-light" href="{% url 'bulk_import_sample' kind %}">Download Sample Excel</a></p>
-  {% if errors %}
-    <div role="alert" style="background:#fff0ee;color:#952b24;padding:16px;border-radius:8px">
-      <strong>Import failed. No records from this file were saved.</strong>
-      <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+<div class="bi-shell">
+  <div class="bi-doc bi-theme-{{ kind }}">
+    <a class="bi-breadcrumb" href="{% url 'bulk_import_home' %}">← All Bulk Imports</a>
+    <header class="bi-hero">
+      <div class="bi-doc-header">
+        <div class="bi-icon" aria-hidden="true">{% if kind == 'vendor-payments' %}↗{% elif kind == 'customer-receipts' %}↙{% elif kind == 'purchase-bills' %}PB{% else %}SI{% endif %}</div>
+        <div>
+          <div class="bi-eyebrow">{% if kind == 'vendor-payments' %}Purchasing · Money out{% elif kind == 'customer-receipts' %}Sales · Money in{% elif kind == 'purchase-bills' %}Purchasing · Accounts payable{% else %}Sales · Accounts receivable{% endif %}</div>
+          <h1>Import {{ title }}</h1>
+          <p class="bi-subtitle">{% if kind == 'vendor-payments' %}Pay suppliers against existing posted purchase bills.{% elif kind == 'customer-receipts' %}Receive customer payments against existing posted sales invoices.{% elif kind == 'purchase-bills' %}Create purchase bills for supplier goods and expenses.{% else %}Create sales invoices for customer purchases.{% endif %}</p>
+        </div>
+      </div>
+      <div class="bi-company"><small>Working company</small><strong>{{ company.name }}</strong></div>
+    </header>
+    <div class="bi-doc-note">
+      {% if kind == 'vendor-payments' %}
+      <strong>MONEY OUT · Vendor payments only.</strong> Use vendor_code and bill_number. Do not upload payments received from customers.
+      {% elif kind == 'customer-receipts' %}
+      <strong>MONEY IN · Customer receipts only.</strong> Use customer_code and invoice_number. Do not upload payments made to suppliers.
+      {% elif kind == 'purchase-bills' %}
+      <strong>Purchase bills only.</strong> Use vendor_code and an AP account. This creates new bills, not payments to vendors.
+      {% else %}
+      <strong>Sales invoices only.</strong> Use customer_code and an AR account. This creates new invoices, not customer receipts.
+      {% endif %}
     </div>
-  {% elif validated %}
-    <p role="status" style="color:#08783e">Validation passed for {{ count }} document(s). No records saved. Select the same file and click Import &amp; Post.</p>
-  {% elif imported %}
-    <p role="status" style="color:#08783e">{{ count }} document(s) imported and posted successfully.</p>
-  {% endif %}
-  <form method="post" enctype="multipart/form-data" style="display:grid;gap:16px;margin-top:20px">
-    {% csrf_token %}
-    <label>Excel file <input type="file" name="file" accept=".xlsx" required></label>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn btn-light" name="action" value="validate">Validate Excel</button>
-      <button class="btn" name="action" value="import" onclick="return confirm('Post all documents and their accounting journals? Existing document numbers will be rejected.')">Import &amp; Post</button>
-    </div>
-  </form>
-  <p style="margin-top:16px">Any invalid row or duplicate document rejects the entire file. No existing transaction is overwritten.</p>
+    <section class="bi-section">
+      <div class="bi-section-title"><div><h2>Upload {{ title }}</h2><p>Excel .xlsx · Maximum 2,000 data rows · USD</p></div><span class="bi-tag">{{ title }}</span></div>
+      <div class="bi-content">
+        <div class="bi-steps">
+          <div class="bi-step"><span class="bi-step-num">1</span><div><strong>Download sample</strong><p>Use this exact Excel format.</p></div></div>
+          <div class="bi-step"><span class="bi-step-num">2</span><div><strong>Validate file</strong><p>Check for errors without saving.</p></div></div>
+          <div class="bi-step"><span class="bi-step-num">3</span><div><strong>Import &amp; Post</strong><p>Post transactions and journals.</p></div></div>
+        </div>
+        <div class="bi-download-row">
+          <div><strong>{{ title }} Excel Sample</strong><p>Replace the example row with company-specific data.</p></div>
+          <a class="bi-action" href="{% url 'bulk_import_sample' kind %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Download Sample</a>
+        </div>
+        {% if errors %}
+        <div class="bi-alert" role="alert"><strong>Import failed. No records from this file were saved.</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+        {% elif validated %}
+        <div class="bi-alert bi-alert-ok" role="status"><strong>Validation passed for {{ count }} document(s).</strong> No records saved. Choose the same file again to import and post.</div>
+        {% elif imported %}
+        <div class="bi-alert bi-alert-ok" role="status"><strong>{{ count }} document(s) imported and posted successfully.</strong></div>
+        {% endif %}
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="bi-file">
+            <label for="bi-excel-file">Choose {{ title }} Excel file</label>
+            <input type="file" id="bi-excel-file" name="file" accept=".xlsx" required>
+            <p>Only .xlsx files up to 5 MB. Use existing account and master-data codes.</p>
+          </div>
+          <div class="bi-form-bottom">
+            <p>Any invalid row or duplicate document rejects the entire file. Existing transactions are never overwritten.</p>
+            <div class="bi-actions">
+              <button type="submit" class="bi-action" name="action" value="validate">Validate Excel</button>
+              <button type="submit" class="bi-action bi-action-primary" name="action" value="import" onclick="return confirm('Post all {{ title|escapejs }} and their accounting journals? Existing document numbers will be rejected.')">Import {{ title }} &amp; Post</button>
+            </div>
+          </div>
+        </form>
+        <details class="bi-columns"><summary>View expected Excel columns</summary><div class="bi-column-list">{% for column in columns %}<code>{{ column }}</code>{% endfor %}</div></details>
+      </div>
+    </section>
+  </div>
 </div>
 {% endblock %}
