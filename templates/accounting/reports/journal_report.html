@@ -16,7 +16,7 @@
     </div>
     <div class="kpi-card">
         <span>Click Row</span>
-        <strong>Journal Detail</strong>
+        <strong>Edit Journal</strong>
     </div>
 </section>
 {% endblock %}
@@ -215,35 +215,33 @@
         </h2>
         <h3>Journal Report</h3>
         <p>From {{ date_from }} To {{ date_to }}</p>
-        <div class="jr-click-note">Click any journal row to view journal detail</div>
+        <div class="jr-click-note">Click any journal row to edit the transaction</div>
     </div>
 
     <table class="jr-table">
         <thead>
             <tr>
                 <th class="jr-date">Date</th>
-                <th class="jr-no">Journal No</th>
+
                 <th class="jr-ref">Reference</th>
                 <th class="jr-desc">Description</th>
                 <th class="jr-account">Account</th>
                 <th class="jr-money">Debit</th>
-                <th class="jr-money">Credit</th>
+                <th class="jr-money">Credit</th><th class="no-print">Action</th>
             </tr>
         </thead>
 
         <tbody>
             {% for line in journal_report_rows %}
                 <tr class="jr-row"
-                    title="Click to view journal detail"
-                    onclick="window.location.href='{% url 'journal_detail' line.journal_entry.id %}'">
+                    title="Click to edit the transaction"
+                    onclick="window.open('{% url 'journal_edit' line.journal_entry.id %}', '_blank', 'noopener')">
 
                     <td class="jr-date">
                         {{ line.journal_entry.entry_date }}
                     </td>
 
-                    <td class="jr-no">
-                        {{ line.journal_entry.entry_no }}
-                    </td>
+
 
                     <td class="jr-ref">
                         {{ line.journal_entry.reference_no|default:"-" }}
@@ -273,6 +271,7 @@
                             ${{ line.credit }}
                         {% endif %}
                     </td>
+                    <td class="no-print"><a class="hero-btn" href="{% url 'journal_edit' line.journal_entry.id %}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Edit</a></td>
                 </tr>
             {% empty %}
                 <tr>

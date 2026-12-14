@@ -563,7 +563,7 @@
 
       <div class="pb-top-grid">
         <div class="pb-field vendor-field">
-          <label><span>Vendor <span class="req">*</span></span></label>
+          <label><span>Vendor (optional)</span></label>
 
           <div class="vendor-combo" data-select-id="id_vendor" data-create-url="{% url 'vendor_create' %}">
             <div class="vendor-input-wrap">
@@ -575,7 +575,7 @@
           </div>
           <div class="hidden-vendor-select">{{ form.vendor }}</div>
           {{ form.vendor.errors }}
-          <small>Search and select an existing vendor to avoid duplicates.</small>
+          <small>Leave blank to use General Vendor.</small>
         </div>
 
         <div class="pb-field date-field">
@@ -613,7 +613,7 @@
         <div class="pb-field vat-field">
           <label>VAT Input Tax Account</label>
           {{ form.input_vat_account }}{{ form.input_vat_account.errors }}
-          <small>Required when any row uses VAT 10%.</small>
+          <small>VAT 10% may be Inclusive (amount already includes VAT) or Exclusive (VAT is added). An Input VAT account is required when VAT is charged.</small>
         </div>
 
         <div class="pb-field memo-field">
@@ -665,10 +665,10 @@
                 <th>Description</th>
                 <th>Qty</th>
                 <th>Unit Name</th>
-                <th>Cost ($)</th>
-                <th>Amount ($)</th>
+                <th>Entered Unit Cost ($)</th>
+                <th>Subtotal ($)</th>
                 <th>Account / Debit Account</th>
-                <th>Tax Rate</th>
+                <th>VAT Type</th>
                 <th>Tax ($)</th>
                 <th>Action</th>
               </tr>
@@ -724,9 +724,9 @@
               <tr>
                 <th>#</th>
                 <th>Description</th>
-                <th>Amount ($)</th>
+                <th>Entered Amount ($)</th>
                 <th>Account / Debit Account</th>
-                <th>Tax Rate</th>
+                <th>VAT Type</th>
                 <th>Tax ($)</th>
                 <th>Action</th>
               </tr>
@@ -891,6 +891,21 @@
     document.getElementById('expenseCount').textContent = expenseIndex;
   }
 
+  // Work in cents so both modes agree with the backend's per-line rounding.
+  function splitVendorVat(amount, code){
+    const cents = Math.round((amount + Number.EPSILON) * 100);
+    if(code === 'VAT10_INCL'){
+      const net = Math.round(cents * 10 / 11);
+      return {net: net / 100, vat: (cents - net) / 100, total: cents / 100};
+    }
+    const vat = code === 'VAT10' ? Math.round(cents / 10) : 0;
+    return {net: cents / 100, vat: vat / 100, total: (cents + vat) / 100};
+  }
+
+  function enteredLineTotal(qty, cost){
+    return Math.round(Math.round(qty * 100) * Math.round(cost * 100) / 100) / 100;
+  }
+
   function recalc(){
     let subtotal = 0;
     let vat = 0;
@@ -900,15 +915,16 @@
 
       const qty = money(row.querySelector('.js-qty')?.value);
       const cost = money(row.querySelector('.js-unit-cost')?.value);
-      const amount = qty * cost;
+      const amount = enteredLineTotal(qty, cost);
 
-      subtotal += amount;
       const taxCode = row.querySelector('.js-tax-code')?.value || 'NA';
-      const rowTax = taxCode === 'VAT10' ? amount * 0.10 : 0;
+      const parts = splitVendorVat(amount, taxCode);
+      subtotal += parts.net;
+      const rowTax = parts.vat;
       vat += rowTax;
 
       const output = row.querySelector('.js-line-amount');
-      if(output) output.textContent = fmt(amount);
+      if(output) output.textContent = fmt(parts.net);
       const taxOutput = row.querySelector('.js-tax-amount');
       if(taxOutput) taxOutput.textContent = fmt(rowTax);
     });
@@ -916,9 +932,10 @@
     document.querySelectorAll('#expenseRows .expense-row').forEach(row => {
       if(isDeleted(row)) return;
       const amount = money(row.querySelector('.js-expense-amount')?.value);
-      subtotal += amount;
       const taxCode = row.querySelector('.js-tax-code')?.value || 'NA';
-      const rowTax = taxCode === 'VAT10' ? amount * 0.10 : 0;
+      const parts = splitVendorVat(amount, taxCode);
+      subtotal += parts.net;
+      const rowTax = parts.vat;
       vat += rowTax;
       const taxOutput = row.querySelector('.js-tax-amount');
       if(taxOutput) taxOutput.textContent = fmt(rowTax);
@@ -1313,9 +1330,9 @@
         qty: qty,
         unit: row.querySelector('input[name$="-unit_name"]')?.value || '',
         cost: cost,
-        amount: qty * cost,
+        amount: splitVendorVat(enteredLineTotal(qty, cost), row.querySelector('.js-tax-code')?.value).net,
         account: account?.options[account.selectedIndex]?.textContent?.trim() || '',
-        vat: (row.querySelector('.js-tax-code')?.value === 'VAT10' ? (qty * cost * 0.10) : 0)
+        vat: splitVendorVat(enteredLineTotal(qty, cost), row.querySelector('.js-tax-code')?.value).vat
       });
     });
     return rows;
@@ -1332,9 +1349,9 @@
       const account = row.querySelector('select[name$="-account"]');
       rows.push({
         description,
-        amount,
+        amount: splitVendorVat(amount, row.querySelector('.js-tax-code')?.value).net,
         account: account?.options[account.selectedIndex]?.textContent?.trim() || '',
-        vat: (row.querySelector('.js-tax-code')?.value === 'VAT10' ? (amount * 0.10) : 0)
+        vat: splitVendorVat(amount, row.querySelector('.js-tax-code')?.value).vat
       });
     });
     return rows;
@@ -1417,13 +1434,13 @@ th,td{border:1px solid #dde8ed;padding:6px;text-align:left}
 
 <h2>Item / Inventory</h2>
 <table>
-<thead><tr><th>#</th><th>Item</th><th>Code</th><th>Description</th><th>Qty</th><th>Unit</th><th>Cost</th><th>Amount</th><th>Account</th><th>VAT</th></tr></thead>
+<thead><tr><th>#</th><th>Item</th><th>Code</th><th>Description</th><th>Qty</th><th>Unit</th><th>Entered Cost</th><th>Subtotal</th><th>Account</th><th>VAT</th></tr></thead>
 <tbody>${itemHtml}</tbody>
 </table>
 
 <h2>Expense</h2>
 <table>
-<thead><tr><th>#</th><th>Description</th><th>Amount</th><th>Account</th><th>VAT</th></tr></thead>
+<thead><tr><th>#</th><th>Description</th><th>Subtotal</th><th>Account</th><th>VAT</th></tr></thead>
 <tbody>${expenseHtml}</tbody>
 </table>
 

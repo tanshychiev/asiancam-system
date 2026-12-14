@@ -2,6 +2,7 @@ from django import forms
 from django.forms import inlineformset_factory
 
 from accounting.models import ChartOfAccount
+from .defaults import next_payment_number
 from stock.models import Item
 from .models import (
     PurchaseBill,
@@ -46,7 +47,7 @@ def find_default_ap_account(company):
     return (
         accounts.filter(name__icontains="accounts payable").first()
         or accounts.filter(name__icontains="account payable").first()
-        or accounts.filter(account_type=ChartOfAccount.ACCOUNT_TYPE_LIABILITY).first()
+        or accounts.filter(code__in=["2110", "2100", "21000"], account_type=ChartOfAccount.ACCOUNT_TYPE_LIABILITY).first()
     )
 
 
@@ -176,7 +177,7 @@ class VendorTransactionForm(forms.ModelForm):
 
 
 class PurchaseBillForm(forms.ModelForm):
-    vendor = VendorModelChoiceField(queryset=Vendor.objects.none(), widget=forms.Select(attrs={"class":"form-control","id":"id_vendor"}))
+    vendor = VendorModelChoiceField(queryset=Vendor.objects.none(), required=False, empty_label="General Vendor (default)", widget=forms.Select(attrs={"class":"form-control","id":"id_vendor"}))
     accounts_payable_account = AccountModelChoiceField(queryset=ChartOfAccount.objects.none(), widget=forms.Select(attrs={"class":"form-control"}))
     input_vat_account = AccountModelChoiceField(queryset=ChartOfAccount.objects.none(), required=False, widget=forms.Select(attrs={"class":"form-control"}))
 
@@ -311,7 +312,7 @@ PurchaseBillExpenseLineFormSet = inlineformset_factory(
 from .models import VendorPayment, VendorPaymentAllocation, VendorPaymentOtherCharge
 
 class VendorPaymentForm(forms.ModelForm):
-    vendor = VendorModelChoiceField(queryset=Vendor.objects.none(), widget=forms.Select(attrs={"class":"form-control searchable-select","id":"id_vendor"}))
+    vendor = VendorModelChoiceField(queryset=Vendor.objects.none(), required=False, empty_label="General Vendor (default)", widget=forms.Select(attrs={"class":"form-control searchable-select","id":"id_vendor"}))
     payment_account = AccountModelChoiceField(queryset=ChartOfAccount.objects.none(), widget=forms.Select(attrs={"class":"form-control"}))
     accounts_payable_account = AccountModelChoiceField(queryset=ChartOfAccount.objects.none(), widget=forms.Select(attrs={"class":"form-control"}))
     class Meta:
@@ -336,9 +337,11 @@ class VendorPaymentForm(forms.ModelForm):
             self.fields["vendor"].queryset=Vendor.objects.filter(company=company,is_active=True).order_by("name")
             accounts=_company_accounts(company); self.fields["payment_account"].queryset=accounts; self.fields["accounts_payable_account"].queryset=accounts
             if not self.is_bound and not self.instance.pk:
-                ap=find_default_ap_account(company); cash=(accounts.filter(name__icontains="cash").first() or accounts.filter(name__icontains="bank").first() or accounts.filter(account_type=ChartOfAccount.ACCOUNT_TYPE_ASSET).first())
-                if ap:self.fields["accounts_payable_account"].initial=ap.pk
-                if cash:self.fields["payment_account"].initial=cash.pk
+                ap=find_default_ap_account(company)
+                if ap:
+                    self.fields["accounts_payable_account"].initial=ap.pk
+                    self.fields["payment_account"].initial=ap.pk
+                self.fields["number"].initial=next_payment_number(company)
         else:
             self.fields["vendor"].queryset=Vendor.objects.none();self.fields["payment_account"].queryset=ChartOfAccount.objects.none();self.fields["accounts_payable_account"].queryset=ChartOfAccount.objects.none()
 
@@ -355,7 +358,7 @@ class VendorPaymentAllocationForm(forms.ModelForm):
             if vendor_id:
                 qs=qs.filter(vendor_id=vendor_id)
             # Only unpaid/partly paid bills should appear in Payment Detail.
-            open_ids=[bill.pk for bill in qs.order_by("bill_date","id") if bill.open_balance > 0]
+            open_ids=[bill.pk for bill in qs.order_by("bill_date","id") if bill.open_balance > 0 or (self.instance.pk and self.instance.bill_id == bill.pk)]
             qs=qs.filter(pk__in=open_ids)
         self.fields["bill"].queryset=qs.order_by("bill_date","id")
 

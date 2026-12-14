@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Review import / update{% endblock %}
+{% block content %}
+<style>
+.review-wrap{max-width:1400px;margin:20px auto;padding:0 18px}.review-box{background:#fff;border:1px solid #dbe3ee;border-radius:12px;padding:18px;margin:16px 0}.review-scroll{overflow:auto;max-height:480px}.review-wrap table{width:100%;border-collapse:collapse;font-size:13px}.review-wrap th,.review-wrap td{padding:8px 12px;border-bottom:1px solid #e1e7ef;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}.review-wrap th{background:#edf3fa;position:sticky;top:0}.review-wrap .changed{background:#fff3cc}.review-wrap .error-list{color:#a21b28}.review-wrap .confirm{background:#087e67;color:#fff;border:0;padding:12px 20px;border-radius:8px;cursor:pointer}.review-wrap .secondary{background:#e9f0fa;border:0;padding:10px 16px;border-radius:8px;cursor:pointer}.review-wrap summary{font-weight:700;cursor:pointer;padding:12px 0}.review-wrap .record{border-top:1px solid #dbe3ee;padding:7px 0}.review-wrap .badge{background:#e0f2fe;border-radius:6px;padding:4px 8px}.review-wrap .record table td:first-child{width:25%}
+</style>
+<div class="review-wrap">
+  <h1>Review before confirming</h1>
+  <p>{{ company.name }} · No accounting records have been saved. Review all proposed changes below.</p>
+  <div class="review-box">
+    {% if errors %}<h3>Review issues</h3><ul class="error-list">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% else %}<h3>{{ count }} records checked</h3><p>Verify the new values and existing values before confirmation.</p>{% endif %}
+    {% if purchase and token %}
+    <form method="post" id="vat-review">{% csrf_token %}
+      <input type="hidden" name="review_token" value="{{ token }}"><input type="hidden" name="review_stage" value="recalculate">
+      <label for="vat-type">Purchase VAT type</label>
+      <select id="vat-type" name="vat_override" onchange="this.form.submit()">
+        <option value="" {% if not vat_override %}selected{% endif %}>Use each Excel row's VAT type</option>
+        <option value="VAT10" {% if vat_override == 'VAT10' %}selected{% endif %}>VAT 10% Exclusive</option>
+        <option value="VAT10_INCL" {% if vat_override == 'VAT10_INCL' %}selected{% endif %}>VAT 10% Inclusive</option>
+        <option value="VAT0" {% if vat_override == 'VAT0' %}selected{% endif %}>VAT 0%</option>
+        <option value="NA" {% if vat_override == 'NA' %}selected{% endif %}>Non-VAT</option>
+      </select>
+      <button class="secondary" type="submit">Recalculate preview</button>
+    </form>
+    {% endif %}
+    <div style="display:flex;gap:12px;align-items:center;margin-top:15px">
+      {% if can_confirm %}<form method="post">{% csrf_token %}<input type="hidden" name="review_token" value="{{ token }}"><input type="hidden" name="review_stage" value="confirm"><button class="confirm" type="submit">Confirm &amp; save all records</button></form>{% endif %}
+      <a href="{{ start_url }}">Cancel / upload another file</a>
+    </div>
+  </div>
+  {% if purchase_totals %}
+  <div class="review-box"><h2>Purchase totals (USD)</h2><p>Exclusive: VAT is added to the entered amount. Inclusive: VAT is extracted from the entered total. Calculated per line.</p>
+    <div class="review-scroll"><table><thead><tr><th>Bill number</th><th>Vendor</th><th>Subtotal</th><th>VAT amount</th><th>Grand total</th></tr></thead><tbody>
+    {% for bill in purchase_totals %}<tr><td>{{ bill.number }}</td><td>{{ bill.vendor }}</td><td>{{ bill.subtotal }}</td><td>{{ bill.vat }}</td><td><strong>{{ bill.total }}</strong></td></tr>{% endfor %}
+    </tbody></table></div></div>
+  {% endif %}
+  {% if entries %}
+  <div class="review-box"><h2>Proposed records</h2>
+  {% for entry in entries %}
+    <details class="record" open>
+      <summary><span class="badge">{{ entry.operation }}</span> {{ entry.model }} · {{ entry.record }}</summary>
+      <table><thead><tr><th>Field</th><th>Current value</th><th>New value</th></tr></thead><tbody>
+        {% for value in entry.values %}<tr {% if value.changed %}class="changed"{% endif %}><td>{{ value.field }}</td><td>{{ value.before|default:"—" }}</td><td>{{ value.after|default:"—" }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  {% endfor %}
+  </div>
+  {% endif %}
+  {% for table in tables %}
+  <div class="review-box"><h2>Uploaded rows: {{ table.name }} ({{ table.rows|length }})</h2>
+  <div class="review-scroll"><table><thead><tr><th>#</th>{% for header in table.headers %}<th>{{ header }}</th>{% endfor %}</tr></thead><tbody>
+  {% for row in table.rows %}<tr><td>{{ forloop.counter }}</td>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}
+  </tbody></table></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

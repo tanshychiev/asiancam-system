@@ -254,24 +254,24 @@
                         <th>Description</th>
                         <th class="money">Debit</th>
                         <th class="money">Credit</th>
-                        <th class="money">Balance</th>
+                        <th class="money">Balance</th><th class="no-print">Action</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     {% for row in ledger_rows %}
-                        <tr class="click-row" onclick="window.location='{% url 'journal_detail' row.entry.id %}'">
+                        <tr class="click-row" onclick="window.open('{% url 'journal_edit' row.entry.id %}', '_blank', 'noopener')">
                             <td>{{ row.date }}</td>
                             <td>{{ row.entry_no }}</td>
                             <td>{{ row.reference_no|default:"-" }}</td>
                             <td>{{ row.description|default:"-" }}</td>
                             <td class="money">${{ row.debit }}</td>
                             <td class="money">${{ row.credit }}</td>
-                            <td class="money">${{ row.balance }}</td>
+                            <td class="money">${{ row.balance }}</td><td class="no-print"><a href="{% url 'journal_edit' row.entry.id %}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Edit</a></td>
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="7" style="text-align:center; padding:35px; color:#6b7c93;">
+                            <td colspan="8" style="text-align:center; padding:35px; color:#6b7c93;">
                                 No ledger movement for this account.
                             </td>
                         </tr>

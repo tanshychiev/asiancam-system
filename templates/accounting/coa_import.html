@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Import Chart of Accounts{% endblock %}
+{% block content %}
+<div style="max-width:850px;margin:24px auto;background:#fff;padding:28px;border:1px solid #dbe4ee;border-radius:12px">
+<h1>Import Chart of Accounts</h1><p>{{ company.name }} · Create or update accounts by code. Review all changes before saving.</p>
+<a href="{% url 'coa_import_sample' %}">Download Excel sample</a>
+<form method="post" enctype="multipart/form-data" style="margin-top:24px">{% csrf_token %}
+<label>Excel file <input type="file" accept=".xlsx" name="file" required></label>
+<button type="submit" style="background:#087e67;color:white;border:0;padding:10px 16px;border-radius:7px">Preview Excel</button>
+</form><p>Required: code, name and account_type. Parent accounts must be group accounts. Blank optional columns use the sample/default values; remove unused optional columns to retain existing text fields.</p>
+<a href="{% url 'chart_of_accounts' %}">Back to Chart of Accounts</a>
+</div>
+{% endblock %}

@@ -12,7 +12,9 @@
     <div class="bi-company"><small>Working company</small><strong>{{ company.name }}</strong></div>
   </header>
   <section class="bi-section">
-    <div class="bi-section-title"><div><h2>Master Data</h2><p>Create new records or update matching existing records.</p></div><span class="bi-count">3 types</span></div>
+    <div class="bi-section-title"><div><h2>Master Data</h2><p>Create new records or update matching existing records.</p></div><span class="bi-count">4 types</span></div>
+    {% url 'coa_import' as import_url %}{% url 'coa_import_sample' as sample_url %}
+    {% include "accounting/bulk_import_row.html" with theme="master" icon="COA" title="Chart of Accounts" detail="Create or update accounts, types, normal balances and parent groups." action="Import Accounts" %}
     {% url 'vendor_import_excel' as import_url %}{% url 'vendor_import_sample' as sample_url %}
     {% include "accounting/bulk_import_row.html" with theme="master" icon="V" title="Vendors" detail="Supplier codes, names, contact information and opening balances." action="Import Vendors" %}
     {% url 'stock_item_import_excel' as import_url %}{% url 'stock_item_import_sample' as sample_url %}

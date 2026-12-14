@@ -2239,7 +2239,7 @@ html, body { max-width:100%; overflow-x:hidden; }
 
 <nav class="main-navbar">
 
-    <a href="{% url 'dashboard_home' %}" class="brand brand-logo-only" aria-label="AsianCam Home">
+    <a href="{% url 'dashboard_home' %}" class="brand brand-logo-only" target="_blank" rel="noopener" aria-label="AsianCam Home">
         <img class="asiancam-main-logo"
              src="{% static 'images/asiancam_logo.png' %}"
              alt="AsianCam">
@@ -2248,14 +2248,14 @@ html, body { max-width:100%; overflow-x:hidden; }
     <div class="nav-left">
 
         <div class="nav-item">
-            <a href="{% url 'dashboard_home' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard_home' %}active{% endif %}">
+            <a href="{% url 'dashboard_home' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard_home' %}active{% endif %}" target="_blank" rel="noopener">
                 <span class="mini-icon"><span class="ui-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span></span>
                 Home
             </a>
         </div>
 
         <div class="nav-item">
-            <a href="{% url 'company_list' %}" class="nav-link {% if request.resolver_match.url_name == 'company_list' or request.resolver_match.url_name == 'company_create' or request.resolver_match.url_name == 'assign_staff' %}active{% endif %}">
+            <a href="{% url 'company_list' %}" class="nav-link {% if request.resolver_match.url_name == 'company_list' or request.resolver_match.url_name == 'company_create' or request.resolver_match.url_name == 'assign_staff' %}active{% endif %}" target="_blank" rel="noopener">
                 <span class="mini-icon"><span class="ui-icon"><svg viewBox="0 0 24 24"><path d="M4 21V4h10v17"/><path d="M14 9h6v12"/><path d="M2 21h20"/></svg></span></span>
                 Companies
             </a>
@@ -2263,7 +2263,7 @@ html, body { max-width:100%; overflow-x:hidden; }
 
         {% if request.user.is_superuser %}
         <div class="nav-item">
-            <a href="{% url 'user_list' %}" class="nav-link {% if request.resolver_match.url_name == 'user_list' or request.resolver_match.url_name == 'user_create' or request.resolver_match.url_name == 'user_detail' or request.resolver_match.url_name == 'user_edit' or request.resolver_match.url_name == 'user_password' or request.resolver_match.url_name == 'user_change_password' %}active{% endif %}">
+            <a href="{% url 'user_list' %}" class="nav-link {% if request.resolver_match.url_name == 'user_list' or request.resolver_match.url_name == 'user_create' or request.resolver_match.url_name == 'user_detail' or request.resolver_match.url_name == 'user_edit' or request.resolver_match.url_name == 'user_password' or request.resolver_match.url_name == 'user_change_password' %}active{% endif %}" target="_blank" rel="noopener">
                 <span class="mini-icon">
                     <span class="ui-icon">
                         <svg viewBox="0 0 24 24">
@@ -2288,10 +2288,10 @@ html, body { max-width:100%; overflow-x:hidden; }
             </button>
 
             <div class="dropdown-menu">
-                <a href="{% url 'vendor_center' %}" class="dropdown-item">Vendor Center</a>
-                <a href="{% url 'vendor_transaction_list' %}" class="dropdown-item">Vendor Transaction</a>
-                <a href="{% url 'purchase_order_create' %}" class="dropdown-item">Purchase Bill</a>
-                <a href="{% url 'vendor_payment_create' %}" class="dropdown-item">Payment</a>
+                <a href="{% url 'vendor_center' %}" class="dropdown-item" target="_blank" rel="noopener">Vendor Center</a>
+                <a href="{% url 'vendor_transaction_list' %}" class="dropdown-item" target="_blank" rel="noopener">Vendor Transaction</a>
+                <a href="{% url 'purchase_order_create' %}" class="dropdown-item" target="_blank" rel="noopener">Purchase Bill</a>
+                <a href="{% url 'vendor_payment_create' %}" class="dropdown-item" target="_blank" rel="noopener">Payment</a>
             </div>
         </div>
 
@@ -2302,14 +2302,14 @@ html, body { max-width:100%; overflow-x:hidden; }
             </button>
 
             <div class="dropdown-menu">
-                <a href="{% url 'stock_item_list' %}" class="dropdown-item">Item</a>
-                <a href="{% url 'stock_item_group_list' %}" class="dropdown-item">Item Group</a>
-                <a href="{% url 'stock_item_brand_list' %}" class="dropdown-item">Item Brand</a>
-                <a href="{% url 'stock_unit_set_list' %}" class="dropdown-item">Unit Set</a>
-                <a href="{% url 'stock_issue_list' %}" class="dropdown-item">Stock Issue</a>
-                <a href="{% url 'stock_adjustment_list' %}" class="dropdown-item">Stock Adjustment</a>
-                <a href="{% url 'stock_assembly_list' %}" class="dropdown-item">Stock Assembly</a>
-                <a href="{% url 'stock_transfer_list' %}" class="dropdown-item">Stock Transfer</a>
+                <a href="{% url 'stock_item_list' %}" class="dropdown-item" target="_blank" rel="noopener">Item</a>
+                <a href="{% url 'stock_item_group_list' %}" class="dropdown-item" target="_blank" rel="noopener">Item Group</a>
+                <a href="{% url 'stock_item_brand_list' %}" class="dropdown-item" target="_blank" rel="noopener">Item Brand</a>
+                <a href="{% url 'stock_unit_set_list' %}" class="dropdown-item" target="_blank" rel="noopener">Unit Set</a>
+                <a href="{% url 'stock_issue_list' %}" class="dropdown-item" target="_blank" rel="noopener">Stock Issue</a>
+                <a href="{% url 'stock_adjustment_list' %}" class="dropdown-item" target="_blank" rel="noopener">Stock Adjustment</a>
+                <a href="{% url 'stock_assembly_list' %}" class="dropdown-item" target="_blank" rel="noopener">Stock Assembly</a>
+                <a href="{% url 'stock_transfer_list' %}" class="dropdown-item" target="_blank" rel="noopener">Stock Transfer</a>
             </div>
         </div>
 
@@ -2320,16 +2320,16 @@ html, body { max-width:100%; overflow-x:hidden; }
             </button>
 
             <div class="dropdown-menu">
-                <a href="{% url 'customer_center' %}" class="dropdown-item">Customer Center</a>
-                <a href="{% url 'customer_transaction_list' %}" class="dropdown-item">Customer Transaction</a>
-                <a href="{% url 'quotation_list' %}" class="dropdown-item">Quotation</a>
-                <a href="{% url 'customer_invoice_list' %}" class="dropdown-item">Sale Invoice / Invoice</a>
-                <a href="{% url 'sale_receipt_list' %}" class="dropdown-item">Sale Receipt</a>
-                <a href="{% url 'receive_payment_create' %}" class="dropdown-item">Receipt / Collection</a>
-                <a href="{% url 'customer_type_list' %}" class="dropdown-item">Customer Type</a>
-                <a href="{% url 'salesperson_list' %}" class="dropdown-item">Salesperson</a>
-                <a href="{% url 'price_level_list' %}" class="dropdown-item">Price Level</a>
-                <a href="{% url 'region_list' %}" class="dropdown-item">Region</a>
+                <a href="{% url 'customer_center' %}" class="dropdown-item" target="_blank" rel="noopener">Customer Center</a>
+                <a href="{% url 'customer_transaction_list' %}" class="dropdown-item" target="_blank" rel="noopener">Customer Transaction</a>
+                <a href="{% url 'quotation_list' %}" class="dropdown-item" target="_blank" rel="noopener">Quotation</a>
+                <a href="{% url 'customer_invoice_list' %}" class="dropdown-item" target="_blank" rel="noopener">Sale Invoice / Invoice</a>
+                <a href="{% url 'sale_receipt_list' %}" class="dropdown-item" target="_blank" rel="noopener">Sale Receipt</a>
+                <a href="{% url 'receive_payment_create' %}" class="dropdown-item" target="_blank" rel="noopener">Receipt / Collection</a>
+                <a href="{% url 'customer_type_list' %}" class="dropdown-item" target="_blank" rel="noopener">Customer Type</a>
+                <a href="{% url 'salesperson_list' %}" class="dropdown-item" target="_blank" rel="noopener">Salesperson</a>
+                <a href="{% url 'price_level_list' %}" class="dropdown-item" target="_blank" rel="noopener">Price Level</a>
+                <a href="{% url 'region_list' %}" class="dropdown-item" target="_blank" rel="noopener">Region</a>
             </div>
         </div>
 
@@ -2341,22 +2341,23 @@ html, body { max-width:100%; overflow-x:hidden; }
 
             <div class="dropdown-menu simple-nav-menu accounting-menu">
                 <div class="menu-label">Accounting</div>
-                <a href="{% url 'chart_of_accounts' %}" class="dropdown-item">Chart of Accounts</a>
-                <a href="{% url 'report_mapping' %}" class="dropdown-item">Report Mapping</a>
-                <a href="{% url 'journal_list' %}" class="dropdown-item">Journal Entry</a>
-                <a href="{% url 'accounting_import_excel' %}" class="dropdown-item">Simple Journal Excel</a>
+                <a href="{% url 'chart_of_accounts' %}" class="dropdown-item" target="_blank" rel="noopener">Chart of Accounts</a>
+                <a href="{% url 'report_mapping' %}" class="dropdown-item" target="_blank" rel="noopener">Report Mapping</a>
+                <a href="{% url 'journal_list' %}" class="dropdown-item" target="_blank" rel="noopener">Journal Entry</a>
+                <a href="{% url 'coa_import' %}" class="dropdown-item" target="_blank" rel="noopener">Import Chart of Accounts</a>
+                <a href="{% url 'accounting_import_excel' %}" class="dropdown-item" target="_blank" rel="noopener">Simple Journal Excel</a>
 
                 <div class="menu-divider"></div>
                 {% if request.user.is_superuser or request.user.profile.user_type != "client" %}
                 <div class="menu-label">Bulk Import</div>
-                <a href="{% url 'bulk_import_home' %}" class="dropdown-item">All Excel Imports</a>
-                <a href="{% url 'vendor_import_excel' %}" class="dropdown-item">Import Vendors</a>
-                <a href="{% url 'stock_item_import_excel' %}" class="dropdown-item">Import Items</a>
-                <a href="{% url 'customer_import_excel' %}" class="dropdown-item">Import Customers</a>
-                <a href="{% url 'bulk_import_document' 'purchase-bills' %}" class="dropdown-item">Import Purchase Bills</a>
-                <a href="{% url 'bulk_import_document' 'sales-invoices' %}" class="dropdown-item">Import Sales Invoices</a>
-                <a href="{% url 'bulk_import_document' 'vendor-payments' %}" class="dropdown-item">Import Vendor Payments</a>
-                <a href="{% url 'bulk_import_document' 'customer-receipts' %}" class="dropdown-item">Import Customer Receipts</a>
+                <a href="{% url 'bulk_import_home' %}" class="dropdown-item" target="_blank" rel="noopener">All Excel Imports</a>
+                <a href="{% url 'vendor_import_excel' %}" class="dropdown-item" target="_blank" rel="noopener">Import Vendors</a>
+                <a href="{% url 'stock_item_import_excel' %}" class="dropdown-item" target="_blank" rel="noopener">Import Items</a>
+                <a href="{% url 'customer_import_excel' %}" class="dropdown-item" target="_blank" rel="noopener">Import Customers</a>
+                <a href="{% url 'bulk_import_document' 'purchase-bills' %}" class="dropdown-item" target="_blank" rel="noopener">Import Purchase Bills</a>
+                <a href="{% url 'bulk_import_document' 'sales-invoices' %}" class="dropdown-item" target="_blank" rel="noopener">Import Sales Invoices</a>
+                <a href="{% url 'bulk_import_document' 'vendor-payments' %}" class="dropdown-item" target="_blank" rel="noopener">Import Vendor Payments</a>
+                <a href="{% url 'bulk_import_document' 'customer-receipts' %}" class="dropdown-item" target="_blank" rel="noopener">Import Customer Receipts</a>
                 {% endif %}
             </div>
         </div>
@@ -2368,22 +2369,22 @@ html, body { max-width:100%; overflow-x:hidden; }
 
             <div class="dropdown-menu simple-nav-menu report-menu">
                 <div class="menu-label">Reports</div>
-                <a href="{% url 'accounting_reports' %}" class="dropdown-item {% if request.resolver_match.url_name == 'accounting_reports' %}active{% endif %}">All Reports</a>
-                <a href="{% url 'report_profit_loss_standard' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_profit_loss_standard' %}active{% endif %}">Profit & Loss Statement</a>
-                <a href="{% url 'report_balance_sheet' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_balance_sheet' %}active{% endif %}">Balance Sheet</a>
-                <a href="{% url 'report_cash_flow' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_cash_flow' %}active{% endif %}">Cash Flow</a>
-                <a href="{% url 'report_profit_loss_by_month' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_profit_loss_by_month' %}active{% endif %}">Profit/Loss by Month</a>
+                <a href="{% url 'accounting_reports' %}" class="dropdown-item {% if request.resolver_match.url_name == 'accounting_reports' %}active{% endif %}" target="_blank" rel="noopener">All Reports</a>
+                <a href="{% url 'report_profit_loss_standard' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_profit_loss_standard' %}active{% endif %}" target="_blank" rel="noopener">Profit & Loss Statement</a>
+                <a href="{% url 'report_balance_sheet' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_balance_sheet' %}active{% endif %}" target="_blank" rel="noopener">Balance Sheet</a>
+                <a href="{% url 'report_cash_flow' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_cash_flow' %}active{% endif %}" target="_blank" rel="noopener">Cash Flow</a>
+                <a href="{% url 'report_profit_loss_by_month' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_profit_loss_by_month' %}active{% endif %}" target="_blank" rel="noopener">Profit/Loss by Month</a>
 
                 <div class="menu-divider"></div>
                 <div class="menu-label">Aging</div>
-                <a href="{% url 'report_ap_aging' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_ap_aging' %}active{% endif %}">AP Aging Detail</a>
-                <a href="{% url 'report_ar_aging' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_ar_aging' %}active{% endif %}">AR Aging Detail</a>
+                <a href="{% url 'report_ap_aging' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_ap_aging' %}active{% endif %}" target="_blank" rel="noopener">AP Aging Detail</a>
+                <a href="{% url 'report_ar_aging' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_ar_aging' %}active{% endif %}" target="_blank" rel="noopener">AR Aging Detail</a>
 
                 <div class="menu-divider"></div>
                 <div class="menu-label">Accounting Reports</div>
-                <a href="{% url 'report_trial_balance' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_trial_balance' %}active{% endif %}">Trial Balance</a>
-                <a href="{% url 'report_general_ledger' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_general_ledger' %}active{% endif %}">General Ledger</a>
-                <a href="{% url 'report_journal_report' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_journal_report' %}active{% endif %}">Journal Report</a>
+                <a href="{% url 'report_trial_balance' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_trial_balance' %}active{% endif %}" target="_blank" rel="noopener">Trial Balance</a>
+                <a href="{% url 'report_general_ledger' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_general_ledger' %}active{% endif %}" target="_blank" rel="noopener">General Ledger</a>
+                <a href="{% url 'report_journal_report' %}" class="dropdown-item {% if request.resolver_match.url_name == 'report_journal_report' %}active{% endif %}" target="_blank" rel="noopener">Journal Report</a>
             </div>
         </div>
 {% endif %}
@@ -2548,5 +2549,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
 {% block extra_js %}{% endblock %}
 
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('a[href]').forEach(a => {
+    const raw = a.getAttribute('href');
+    if (!raw || raw.startsWith('#') || a.hasAttribute('download') || a.target) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || /(?:sample|export|print|download|logout|select-company|clear-company)/i.test(url.pathname) || url.searchParams.has('sample')) return;
+    if (a.matches('.nav-link,.dropdown-item,.brand,.report-link-card') || /\/(?:new|edit|import(?:-excel)?|bulk-import|bulk-update|reports)\/?(?:$|\?)/i.test(url.pathname) || /\/bulk-import\/[^/]+\/$/.test(url.pathname) || (url.pathname !== location.pathname && /^(?:create|new|edit|view|open|import|bulk|report|journal|purchase|payment|receipt|invoice)/i.test(a.textContent.trim()))) {
+      a.target = '_blank'; a.rel = 'noopener';
+    }
+  });
+});
+</script>
 </body>
 </html>

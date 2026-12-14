@@ -69,7 +69,7 @@ th,td{border:1px solid #dde8ed;padding:6px;text-align:left}
     <thead>
       <tr>
         <th>#</th><th>Item</th><th>Code</th><th>Description</th><th>Qty</th>
-        <th>Unit</th><th>Cost</th><th>Amount</th><th>Account</th><th>VAT</th>
+        <th>Unit</th><th>Cost</th><th>Subtotal</th><th>Account</th><th>VAT</th>
       </tr>
     </thead>
     <tbody>
@@ -84,7 +84,7 @@ th,td{border:1px solid #dde8ed;padding:6px;text-align:left}
         <td class="num">{{ line.unit_cost|floatformat:2 }}</td>
         <td class="num">{{ line.line_amount|floatformat:2 }}</td>
         <td>{{ line.account|default:"—" }}</td>
-        <td class="num">{{ line.vat_amount|floatformat:2 }}</td>
+        <td class="num">{{ line.vat_amount|floatformat:2 }}<br><small>{{ line.get_tax_code_display }}</small></td>
       </tr>
       {% empty %}
       <tr><td colspan="10" class="empty">No item/inventory lines.</td></tr>
@@ -94,15 +94,15 @@ th,td{border:1px solid #dde8ed;padding:6px;text-align:left}
 
   <h2>Expense</h2>
   <table>
-    <thead><tr><th>#</th><th>Description</th><th>Amount</th><th>Account</th><th>VAT</th></tr></thead>
+    <thead><tr><th>#</th><th>Description</th><th>Subtotal</th><th>Account</th><th>VAT</th></tr></thead>
     <tbody>
       {% for line in bill.expense_lines.all %}
       <tr>
         <td>{{ forloop.counter }}</td>
         <td>{{ line.description }}</td>
-        <td class="num">{{ line.amount|floatformat:2 }}</td>
+        <td class="num">{{ line.net_amount|floatformat:2 }}</td>
         <td>{{ line.account }}</td>
-        <td class="num">{{ line.vat_amount|floatformat:2 }}</td>
+        <td class="num">{{ line.vat_amount|floatformat:2 }}<br><small>{{ line.get_tax_code_display }}</small></td>
       </tr>
       {% empty %}
       <tr><td colspan="5" class="empty">No expense lines.</td></tr>

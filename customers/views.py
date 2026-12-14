@@ -1,3 +1,4 @@
+from core.import_preview import review_import
 from decimal import Decimal
 
 from django.contrib import messages
@@ -535,6 +536,31 @@ def customer_transaction_create(request, transaction_type=None):
 
 
 @login_required
+def customer_transaction_edit(request, transaction_id):
+    company, response = require_company_access(request)
+    if response: return response
+    obj = get_object_or_404(CustomerTransaction, pk=transaction_id, company=company)
+    form = CustomerTransactionForm(request.POST or None, instance=obj, company=company)
+    if request.method == "POST" and form.is_valid():
+        if form.cleaned_data["debit_account"] == form.cleaned_data["credit_account"]:
+            form.add_error("credit_account", "Debit and credit accounts must differ.")
+        else:
+            with transaction.atomic():
+                obj = form.save()
+                if obj.status == CustomerTransaction.STATUS_POSTED:
+                    create_customer_journal(obj, request.user)
+                elif obj.journal_entry_id:
+                    obj.journal_entry.delete()
+                    obj.journal_entry = None
+                    obj.save(update_fields=["journal_entry"])
+            messages.success(request, "Customer transaction updated.")
+            return redirect("customer_transaction_detail", transaction_id=obj.pk)
+    return render(request, "customers/customer_transaction_form.html", {
+        "company": company, "form": form, "page_title": "Edit Customer Transaction", "button_text": "Save Changes",
+    })
+
+
+@login_required
 def customer_transaction_detail(request, transaction_id):
     company, response = require_company_access(request)
     if response:
@@ -985,6 +1011,7 @@ def customer_import_sample(request):
 
 
 @login_required
+@review_import()
 def customer_import_excel(request):
     company,response=require_company_access(request)
     if response:return response

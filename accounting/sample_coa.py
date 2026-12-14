@@ -454,7 +454,8 @@ def create_sample_coa(company):
     created_count = 0
     account_map = {}
 
-    for data in SAMPLE_ACCOUNTS:
+    for source in SAMPLE_ACCOUNTS:
+        data = source.copy()
         parent_code = data.pop("parent")
 
         account, created = ChartOfAccount.objects.get_or_create(
@@ -471,7 +472,6 @@ def create_sample_coa(company):
 
         account_map[account.code] = account
 
-        data["parent"] = parent_code
 
     for data in SAMPLE_ACCOUNTS:
         parent_code = data["parent"]

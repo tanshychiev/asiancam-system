@@ -487,7 +487,7 @@
     <div class="payment-body">
       <div class="payment-top">
         <div class="field vendor">
-          <label>Vendor <span class="req">*</span></label>
+          <label>Vendor (optional)</label>
           <div class="vendor-combo" data-select-id="id_vendor" data-create-url="{% url 'vendor_create' %}">
             <div class="vendor-input-wrap">
               <span class="vendor-search-icon">⌕</span>
@@ -498,7 +498,7 @@
           </div>
           <div class="hidden-select">{{ form.vendor }}</div>
           {{ form.vendor.errors }}
-          <small>Search and select an existing vendor to avoid duplicate vendor records.</small>
+          <small>Leave blank to use General Vendor.</small>
         </div>
 
         <div class="field type">
@@ -512,7 +512,8 @@
 
         <div class="field reference">
           <label>Reference / Number</label>
-          {{ form.number }}
+          {{ form.number }}{{ form.number.errors }}
+          {% if not is_edit %}<input type="hidden" name="initial_serial" value="{{ initial_serial }}">{% endif %}
           <small>Payment number or internal reference.</small>
         </div>
 
@@ -537,7 +538,7 @@
           <label>Payment Account <span class="req">*</span></label>
           {{ form.payment_account }}
           {{ form.payment_account.errors }}
-          <small>Cash or bank account where the money is paid from.</small>
+          <small>Defaults to A/P. For invoice payments, select the actual cash or bank account.</small>
         </div>
 
         <div class="field ap">
@@ -664,7 +665,7 @@
                 <th>Description / Memo</th>
                 <th class="num">Amount ($)</th>
                 <th>Expense / Debit Account</th>
-                <th style="width:145px">Tax</th>
+                <th style="width:200px">VAT Type</th>
                 <th class="num" style="width:120px">Tax ($)</th>
                 <th style="width:55px">Action</th>
               </tr>
@@ -873,11 +874,21 @@
     document.getElementById('chargeCount').textContent = n;
   }
 
-  function chargeTaxAmount(row){
+  // Work in cents so both modes agree with the backend's per-line rounding.
+  function splitVendorVat(amount, code){
+    const cents = Math.round((amount + Number.EPSILON) * 100);
+    if(code === 'VAT10_INCL'){
+      const net = Math.round(cents * 10 / 11);
+      return {net: net / 100, vat: (cents - net) / 100, total: cents / 100};
+    }
+    const vat = code === 'VAT10' ? Math.round(cents / 10) : 0;
+    return {net: cents / 100, vat: vat / 100, total: (cents + vat) / 100};
+  }
+
+  function chargeTaxParts(row){
     const amount = money(row.querySelector('input[name$="-amount"]')?.value);
     const taxCode = row.querySelector('select[name$="-tax_code"]')?.value || 'NA';
-    if(taxCode === 'VAT10') return Math.round(amount * 0.10 * 100) / 100;
-    return 0;
+    return splitVendorVat(amount, taxCode);
   }
 
   function totals(){
@@ -896,9 +907,9 @@
 
     document.querySelectorAll('#chargeRows .charge-row').forEach(row => {
       if(rowDeleted(row)) return;
-      const amount = money(row.querySelector('input[name$="-amount"]')?.value);
-      const tax = chargeTaxAmount(row);
-      charges += amount;
+      const parts = chargeTaxParts(row);
+      const tax = parts.vat;
+      charges += parts.net;
       taxTotal += tax;
       const taxCell = row.querySelector('.charge-tax-amount');
       if(taxCell) taxCell.textContent = fmt(tax);
@@ -1180,13 +1191,6 @@
       }
     }
 
-    document.getElementById('chargeRows')?.addEventListener('input', e => {
-    if(e.target.matches('input[name$="-amount"]')) totals();
-  });
-  document.getElementById('chargeRows')?.addEventListener('change', e => {
-    if(e.target.matches('select[name$="-tax_code"]')) totals();
-  });
-
   initAllocationRows();
     initTrash(tbody);
     totals();
@@ -1213,6 +1217,9 @@
 
   document.addEventListener('input', e => {
     if(e.target.matches('#chargeRows input[name$="-amount"]')) totals();
+  });
+  document.addEventListener('change', e => {
+    if(e.target.matches('#chargeRows select[name$="-tax_code"]')) totals();
   });
 
   document.querySelectorAll('.money-input').forEach(input => {
@@ -1326,14 +1333,14 @@
         const tax = row.querySelector('select[name$="-tax_code"]');
         rows.push({
           memo,
-          amount,
+          amount: chargeTaxParts(row).net,
           account: account?.options[account.selectedIndex]?.textContent?.trim() || '',
           tax: tax?.options[tax.selectedIndex]?.textContent?.trim() || 'NA'
         });
       });
       details = `
         <h2>Apply to Expenses / Other Charge</h2>
-        <table><thead><tr><th>#</th><th>Description</th><th>Amount</th><th>Account</th><th>Tax</th></tr></thead>
+        <table><thead><tr><th>#</th><th>Description</th><th>Subtotal</th><th>Account</th><th>Tax</th></tr></thead>
         <tbody>${rows.length ? rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.memo)}</td><td class="num">${fmt(r.amount)}</td><td>${esc(r.account)}</td><td>${esc(r.tax)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">No expense rows entered.</td></tr>'}</tbody></table>`;
     }
 

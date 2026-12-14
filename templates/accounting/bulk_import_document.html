@@ -22,7 +22,7 @@
       {% elif kind == 'customer-receipts' %}
       <strong>MONEY IN · Customer receipts only.</strong> Use customer_code and invoice_number. Do not upload payments made to suppliers.
       {% elif kind == 'purchase-bills' %}
-      <strong>Purchase bills only.</strong> Use vendor_code and an AP account. This creates new bills, not payments to vendors.
+      <strong>Purchase bills only.</strong> Vendor code is optional (General Vendor). Total amount is before VAT for Exclusive and includes VAT for Inclusive. Select VAT type in the preview to automatically recalculate. This creates new bills, not payments to vendors.
       {% else %}
       <strong>Sales invoices only.</strong> Use customer_code and an AR account. This creates new invoices, not customer receipts.
       {% endif %}
@@ -32,7 +32,7 @@
       <div class="bi-content">
         <div class="bi-steps">
           <div class="bi-step"><span class="bi-step-num">1</span><div><strong>Download sample</strong><p>Use this exact Excel format.</p></div></div>
-          <div class="bi-step"><span class="bi-step-num">2</span><div><strong>Validate file</strong><p>Check for errors without saving.</p></div></div>
+          <div class="bi-step"><span class="bi-step-num">2</span><div><strong>Preview file</strong><p>Check for errors without saving.</p></div></div>
           <div class="bi-step"><span class="bi-step-num">3</span><div><strong>Import &amp; Post</strong><p>Post transactions and journals.</p></div></div>
         </div>
         <div class="bi-download-row">
@@ -42,7 +42,7 @@
         {% if errors %}
         <div class="bi-alert" role="alert"><strong>Import failed. No records from this file were saved.</strong><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
         {% elif validated %}
-        <div class="bi-alert bi-alert-ok" role="status"><strong>Validation passed for {{ count }} document(s).</strong> No records saved. Choose the same file again to import and post.</div>
+        <div class="bi-alert bi-alert-ok" role="status"><strong>Validation passed for {{ count }} document(s).</strong> No records saved. </div>
         {% elif imported %}
         <div class="bi-alert bi-alert-ok" role="status"><strong>{{ count }} document(s) imported and posted successfully.</strong></div>
         {% endif %}
@@ -51,13 +51,14 @@
           <div class="bi-file">
             <label for="bi-excel-file">Choose {{ title }} Excel file</label>
             <input type="file" id="bi-excel-file" name="file" accept=".xlsx" required>
+            {% if kind == 'purchase-bills' %}<label for="vat_override">VAT type</label><select id="vat_override" name="vat_override"><option value="">Use Excel row VAT type</option><option value="VAT10">VAT 10% Exclusive</option><option value="VAT10_INCL">VAT 10% Inclusive</option><option value="VAT0">VAT 0%</option><option value="NA">Non-VAT</option></select>{% endif %}
             <p>Only .xlsx files up to 5 MB. Use existing account and master-data codes.</p>
           </div>
           <div class="bi-form-bottom">
             <p>Any invalid row or duplicate document rejects the entire file. Existing transactions are never overwritten.</p>
             <div class="bi-actions">
-              <button type="submit" class="bi-action" name="action" value="validate">Validate Excel</button>
-              <button type="submit" class="bi-action bi-action-primary" name="action" value="import" onclick="return confirm('Post all {{ title|escapejs }} and their accounting journals? Existing document numbers will be rejected.')">Import {{ title }} &amp; Post</button>
+              <button type="submit" class="bi-action" name="action" value="validate">Preview Excel</button>
+
             </div>
           </div>
         </form>

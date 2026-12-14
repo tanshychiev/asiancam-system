@@ -36,6 +36,7 @@ urlpatterns = [
     path("customer-center/<int:customer_id>/edit/", views.customer_edit, name="customer_edit"),
 
     path("transaction-list/", views.customer_transaction_list, name="customer_transaction_list"),
+    path("transactions/<int:transaction_id>/edit/", views.customer_transaction_edit, name="customer_transaction_edit"),
     path("transactions/new/", views.customer_transaction_create, name="customer_transaction_create"),
     path("transactions/<int:transaction_id>/", views.customer_transaction_detail, name="customer_transaction_detail"),
 

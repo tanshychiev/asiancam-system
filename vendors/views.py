@@ -1,4 +1,6 @@
+from core.import_preview import review_import
 from decimal import Decimal
+from .tax import split_vat
 from io import BytesIO
 from urllib.parse import urlencode
 
@@ -16,6 +18,8 @@ from openpyxl.styles import Font
 from accounting.models import ChartOfAccount, JournalEntry, JournalEntryLine
 from core.models import Company
 
+from .defaults import general_vendor, next_payment_number
+from .forms import find_default_ap_account
 from .forms import (
     PurchaseBillExpenseLineFormSet,
     PurchaseBillForm,
@@ -141,7 +145,7 @@ def validate_purchase_bill_lines(bill_form, item_formset, expense_formset):
         qty = data.get("qty") or Decimal("0.00")
         unit_cost = data.get("unit_cost") or Decimal("0.00")
         tax_code = data.get("tax_code") or "NA"
-        vat = ((qty * unit_cost) * Decimal("0.10")).quantize(Decimal("0.01")) if tax_code == "VAT10" else Decimal("0.00")
+        vat = split_vat(qty * unit_cost, tax_code)[1]
         vat_total += vat
 
         if qty <= 0:
@@ -161,7 +165,7 @@ def validate_purchase_bill_lines(bill_form, item_formset, expense_formset):
 
         amount = data.get("amount") or Decimal("0.00")
         tax_code = data.get("tax_code") or "NA"
-        vat = (amount * Decimal("0.10")).quantize(Decimal("0.01")) if tax_code == "VAT10" else Decimal("0.00")
+        vat = split_vat(amount, tax_code)[1]
         vat_total += vat
         if amount <= 0:
             line_form.add_error("amount", "Amount must be more than zero.")
@@ -221,7 +225,7 @@ def create_purchase_bill_journal(bill, user):
                 journal_entry=entry,
                 account=line.account,
                 description=line.description,
-                debit=line.amount,
+                debit=line.net_amount,
                 credit=Decimal("0.00"),
             )
 
@@ -252,6 +256,7 @@ def create_purchase_bill_journal(bill, user):
 # =========================================================
 
 @login_required
+@review_import(bulk_only=True, bulk_actions={"activate", "deactivate"})
 def vendor_center(request):
     company, response = require_company_access(request)
     if response:
@@ -267,7 +272,9 @@ def vendor_center(request):
             if not selected_ids:
                 messages.error(request, "Select at least one vendor first.")
             else:
-                selected.update(is_active=(action == "activate"))
+                for vendor in selected:
+                    vendor.is_active = action == "activate"
+                    vendor.save(update_fields=["is_active"])
                 messages.success(request, f"{selected.count()} vendor(s) updated.")
             return redirect("vendor_center")
 
@@ -616,6 +623,7 @@ def vendor_import_sample(request):
 
 
 @login_required
+@review_import()
 def vendor_import_excel(request):
     company, response = require_company_access(request)
     if response:
@@ -925,6 +933,7 @@ def purchase_bill_create(request):
                 with transaction.atomic():
                     bill = form.save(commit=False)
                     bill.company = company
+                    if not bill.vendor_id: bill.vendor = general_vendor(company, request.user, create=True)
                     bill.created_by = request.user
                     action = request.POST.get("save_action") or "post"
                     bill.status = PurchaseBill.STATUS_POSTED if action == "post" else PurchaseBill.STATUS_DRAFT
@@ -988,6 +997,7 @@ def purchase_bill_edit(request, bill_id):
                 with transaction.atomic():
                     bill = form.save(commit=False)
                     bill.company = company
+                    if not bill.vendor_id: bill.vendor = general_vendor(company, request.user, create=True)
                     action = request.POST.get("save_action") or "post"
                     bill.status = PurchaseBill.STATUS_POSTED if action == "post" else PurchaseBill.STATUS_DRAFT
                     bill.save()
@@ -1145,6 +1155,7 @@ def vendor_transaction_create(request, transaction_type=None):
             with transaction.atomic():
                 vendor_transaction = form.save(commit=False)
                 vendor_transaction.company = company
+                if not vendor_transaction.vendor_id: vendor_transaction.vendor = general_vendor(company, request.user, create=True)
                 vendor_transaction.created_by = request.user
                 if transaction_type:
                     vendor_transaction.transaction_type = transaction_type
@@ -1188,6 +1199,7 @@ def vendor_transaction_edit(request, transaction_id):
             with transaction.atomic():
                 vendor_transaction = form.save(commit=False)
                 vendor_transaction.company = company
+                if not vendor_transaction.vendor_id: vendor_transaction.vendor = general_vendor(company, request.user, create=True)
                 vendor_transaction.save()
                 if vendor_transaction.status == VendorTransaction.STATUS_POSTED:
                     create_vendor_journal(vendor_transaction, request.user)
@@ -1264,7 +1276,7 @@ def create_vendor_payment_journal(payment,user):
         vat_total = Decimal("0.00")
         for ch in payment.other_charges.select_related("account"):
             if ch.amount>0:
-                JournalEntryLine.objects.create(journal_entry=entry,account=ch.account,description=ch.memo,debit=ch.amount,credit=Decimal("0.00"))
+                JournalEntryLine.objects.create(journal_entry=entry,account=ch.account,description=ch.memo,debit=ch.net_amount,credit=Decimal("0.00"))
                 vat_total += ch.tax_amount
         if vat_total > 0:
             input_vat_account = _find_input_vat_account(payment.company)
@@ -1295,33 +1307,25 @@ def _vendor_payment_formset(formset_class,data,instance,company,prefix,extra=Non
 
 
 def _payment_post_data_with_defaults(request, company, mode):
-    """Make Payment submit reliably even when the user leaves helper accounts blank.
-
-    Payment Account defaults to the first Cash/Bank asset account. A/P is only
-    operationally used for invoice payments, but the existing database field is
-    required, so expense-only payments receive the default A/P account silently.
-    """
     if request.method != "POST":
         return None
     data = request.POST.copy()
-    accounts = ChartOfAccount.objects.filter(company=company, is_active=True, is_group=False)
-
-    if not data.get("payment_account"):
-        cash = (accounts.filter(name__icontains="cash").first()
-                or accounts.filter(name__icontains="bank").first()
-                or accounts.filter(account_type=ChartOfAccount.ACCOUNT_TYPE_ASSET).first())
-        if cash:
-            data["payment_account"] = str(cash.pk)
-
-    if not data.get("accounts_payable_account"):
-        ap = (accounts.filter(name__icontains="Accounts Payable").first()
-              or accounts.filter(name__icontains="Payable").first()
-              or accounts.filter(account_type=ChartOfAccount.ACCOUNT_TYPE_LIABILITY).first())
-        if ap:
-            data["accounts_payable_account"] = str(ap.pk)
-
+    ap = find_default_ap_account(company)
+    for field in ("payment_account", "accounts_payable_account"):
+        if not data.get(field) and ap:
+            data[field] = str(ap.pk)
     data["transaction_mode"] = mode
     return data
+
+
+def validate_payment(payment):
+    if payment.total_amount <= 0:
+        raise ValueError("Payment total must be greater than zero.")
+    if payment.allocations.exists() and payment.payment_account_id == payment.accounts_payable_account_id:
+        raise ValueError("Select a cash/bank Payment Account when paying A/P invoices. The payment and A/P accounts cannot be the same.")
+    for allocation in payment.allocations.select_related("bill"):
+        if allocation.bill.vendor_id != payment.vendor_id or allocation.bill.accounts_payable_account_id != payment.accounts_payable_account_id:
+            raise ValueError("Every bill must belong to the selected vendor and A/P account.")
 
 
 @login_required
@@ -1347,7 +1351,10 @@ def vendor_payment_new(request):
 
     post_data = _payment_post_data_with_defaults(request, company, mode)
 
+    existing_general = general_vendor(company)
     form_initial = {"vendor": vendor_id} if vendor_id else {}
+    if not vendor_id:
+        vendor_id = existing_general.pk if existing_general else -1
 
     # Duplicate copies the header/setup only. It intentionally does not copy
     # invoice allocations or money amounts to avoid accidental double payment.
@@ -1437,7 +1444,14 @@ def vendor_payment_new(request):
         try:
             with transaction.atomic():
                 payment = form.save(commit=False)
+                Company.objects.select_for_update().get(pk=company.pk)
                 payment.company = company
+                if not payment.vendor_id: payment.vendor = general_vendor(company, request.user, create=True)
+                proposed = (request.POST.get("initial_serial") or "").strip()
+                if not payment.number or payment.number == proposed:
+                    payment.number = next_payment_number(company)
+                if VendorPayment.objects.filter(company=company, number__iexact=payment.number).exists():
+                    raise ValueError("Payment number already exists. Choose a unique reference number.")
                 payment.created_by = request.user
                 action = request.POST.get("save_action") or "post"
                 payment.status = VendorPayment.STATUS_POSTED if action == "post" else VendorPayment.STATUS_DRAFT
@@ -1449,6 +1463,7 @@ def vendor_payment_new(request):
                 charges.save()
 
                 payment.recalculate_total()
+                validate_payment(payment)
                 if payment.status == VendorPayment.STATUS_POSTED:
                     create_vendor_payment_journal(payment, request.user)
                 elif payment.journal_entry_id:
@@ -1483,6 +1498,7 @@ def vendor_payment_new(request):
             "bills": bills,
             "transaction_mode": mode,
             "is_edit": False,
+            "initial_serial": next_payment_number(company),
         },
     )
 
@@ -1495,6 +1511,9 @@ def vendor_payment_edit(request, payment_id):
 
     payment = get_object_or_404(VendorPayment, id=payment_id, company=company)
     vendor_id = payment.vendor_id
+    if request.method == "POST":
+        general = general_vendor(company)
+        vendor_id = request.POST.get("vendor") or (general.pk if general else -1)
 
     mode = (
         request.POST.get("transaction_mode")
@@ -1541,6 +1560,7 @@ def vendor_payment_edit(request, payment_id):
             with transaction.atomic():
                 payment = form.save(commit=False)
                 payment.company = company
+                if not payment.vendor_id: payment.vendor = general_vendor(company, request.user, create=True)
                 action = request.POST.get("save_action") or "post"
                 payment.status = VendorPayment.STATUS_POSTED if action == "post" else VendorPayment.STATUS_DRAFT
                 payment.save()
@@ -1551,6 +1571,7 @@ def vendor_payment_edit(request, payment_id):
                 charges.save()
 
                 payment.recalculate_total()
+                validate_payment(payment)
                 if payment.status == VendorPayment.STATUS_POSTED:
                     create_vendor_payment_journal(payment, request.user)
                 elif payment.journal_entry_id:
@@ -1621,10 +1642,8 @@ def vendor_payment_print(request, payment_id):
         payment.allocations.aggregate(total=Sum("discount"))["total"]
         or Decimal("0.00")
     )
-    other_charge_total = (
-        payment.other_charges.aggregate(total=Sum("amount"))["total"]
-        or Decimal("0.00")
-    )
+    other_charge_total = sum((charge.net_amount for charge in payment.other_charges.all()), Decimal("0.00"))
+    other_charge_vat = sum((charge.tax_amount for charge in payment.other_charges.all()), Decimal("0.00"))
 
     return render(
         request,
@@ -1637,5 +1656,6 @@ def vendor_payment_print(request, payment_id):
             "allocation_payment": allocation_payment,
             "allocation_discount": allocation_discount,
             "other_charge_total": other_charge_total,
+            "other_charge_vat": other_charge_vat,
         },
     )

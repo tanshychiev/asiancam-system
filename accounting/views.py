@@ -1,3 +1,4 @@
+from core.import_preview import review_import
 from decimal import Decimal, InvalidOperation
 from datetime import date, datetime
 
@@ -175,6 +176,7 @@ def chart_of_accounts(request):
 
 
 @login_required
+@review_import(bulk_only=True, bulk_actions={None})
 def setup_sample_coa(request):
     company, response = require_company_access(request)
     if response:
@@ -469,6 +471,15 @@ def journal_edit(request, entry_id):
         company=company,
     )
 
+    # Edit source documents rather than desynchronizing their posted journals.
+    for relation, url in (("purchase_bill", "purchase_bill_edit"), ("vendor_payment", "vendor_payment_edit"),
+                          ("sales_invoice", "customer_invoice_edit"), ("customer_receipt", "receive_payment_edit"),
+                          ("vendor_transaction", "vendor_transaction_edit"), ("customer_transaction", "customer_transaction_edit"),
+                          ("stock_document", "stock_document_edit")):
+        source = getattr(entry, relation, None)
+        if source is not None and source.company_id == company.pk:
+            return redirect(url, source.pk)
+
     if request.method == "POST":
         form = JournalEntryForm(request.POST, instance=entry)
         formset = JournalEntryLineFormSet(
@@ -581,6 +592,7 @@ def accounting_data_create(request):
 # =========================================================
 
 @login_required
+@review_import()
 def accounting_import_excel(request):
     company, response = require_company_access(request)
     if response:
@@ -1103,6 +1115,7 @@ def download_bulk_update_sample(request):
 
 
 @login_required
+@review_import()
 def upload_bulk_update(request):
     company, response = require_company_access(request)
     if response:

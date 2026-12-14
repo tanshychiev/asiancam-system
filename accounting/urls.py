@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, report_pages, bulk_import
+from . import views, report_pages, bulk_import, coa_import
 from .report_exports import export_accounting_report
 
 
@@ -12,6 +12,8 @@ urlpatterns = [
     # =====================================================
     # Chart of Accounts
     # =====================================================
+    path("chart-of-accounts/import/", coa_import.coa_import, name="coa_import"),
+    path("chart-of-accounts/import/sample/", coa_import.coa_import_sample, name="coa_import_sample"),
     path("chart-of-accounts/", views.chart_of_accounts, name="chart_of_accounts"),
     path("chart-of-accounts/setup-sample/", views.setup_sample_coa, name="setup_sample_coa"),
     path("chart-of-accounts/new/", views.account_create, name="account_create"),

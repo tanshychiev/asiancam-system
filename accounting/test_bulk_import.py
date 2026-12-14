@@ -28,10 +28,15 @@ class BulkImportTests(TestCase):
         wb.active.append(CONFIG[kind][2])
         for row in rows: wb.active.append(row)
         out=BytesIO(); wb.save(out)
-        return self.client.post(reverse("bulk_import_document",args=[kind]),{
+        response = self.client.post(reverse("bulk_import_document",args=[kind]),{
             "action":action,
             "file":SimpleUploadedFile("import.xlsx",out.getvalue(),content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
         })
+        if action == "import" and response.context.get("can_confirm"):
+            return self.client.post(reverse("bulk_import_document",args=[kind]),{
+                "review_stage": "confirm", "review_token": response.context["token"],
+            })
+        return response
 
     def test_import_all_and_rollback(self):
         bill=["PB-001","2026-01-01","V001","AP_CODE","","","", "", "Expense",2,10,"EXP","NA"]
@@ -39,7 +44,7 @@ class BulkImportTests(TestCase):
         payment=CONFIG["vendor-payments"][3]
         receipt=CONFIG["customer-receipts"][3]
         response=self.upload("purchase-bills",[bill],"validate")
-        self.assertTrue(response.context["validated"],response.context["errors"])
+        self.assertTrue(response.context["can_confirm"],response.context["errors"])
         self.assertEqual(PurchaseBill.objects.count(),0)
         bad=bill.copy(); bad[0]="PB-002"; bad[2]="BAD"
         response=self.upload("purchase-bills",[bill,bad])

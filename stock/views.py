@@ -1,3 +1,4 @@
+from core.import_preview import review_import
 from decimal import Decimal
 
 from django.contrib import messages
@@ -242,6 +243,7 @@ def _item_filter_queryset(request, company):
 
 
 @login_required
+@review_import(bulk_only=True)
 def item_list(request):
     company, response = require_company_access(request)
     if response:
@@ -298,16 +300,22 @@ def item_list(request):
                 if field == "is_active":
                     setattr(item, field, value == "1")
                 elif field in {"item_group", "item_brand", "unit_set"}:
-                    setattr(item, f"{field}_id", int(value) if value.isdigit() else None)
+                    related = Item._meta.get_field(field).related_model
+                    if value and (not value.isdigit() or not related.objects.filter(company=company, pk=value).exists()):
+                        messages.error(request, "Selected value does not belong to this company.")
+                        return redirect(request.get_full_path())
+                    setattr(item, f"{field}_id", int(value) if value else None)
                 elif field in {"cost_price", "sale_price"}:
                     amount = _safe_decimal(value)
-                    if amount is None or amount < 0:
-                        continue
+                    if amount is None or not amount.is_finite() or amount < 0:
+                        messages.error(request, "Enter a valid non-negative amount.")
+                        return redirect(request.get_full_path())
                     setattr(item, field, amount)
                 else:
                     valid_types = {x[0] for x in Item.ITEM_TYPE_CHOICES}
                     if value not in valid_types:
-                        continue
+                        messages.error(request, "Select a valid item type.")
+                        return redirect(request.get_full_path())
                     item.item_type = value
                 item.save()
                 changed += 1
@@ -523,6 +531,7 @@ def item_export_excel(request):
 
 
 @login_required
+@review_import()
 def item_import_excel(request):
     company, response = require_company_access(request)
     if response:
@@ -635,6 +644,7 @@ def item_import_excel(request):
             except Exception as exc:
                 errors.append(f"Could not import Excel: {exc}")
 
+    request.import_errors = errors
     return render(request, "stock/item_import.html", {
         "company": company,
         "errors": errors,
@@ -1093,16 +1103,16 @@ def stock_document_list(request, doc_type):
 # =========================================================
 
 @login_required
-def stock_document_create(request, doc_type):
+def stock_document_create(request, doc_type=None, document_id=None):
     company, response = require_company_access(request)
     if response:
         return response
 
-    stock_doc = StockDocument(
-        company=company,
-        document_type=doc_type,
-        created_by=request.user,
-    )
+    if document_id:
+        stock_doc = get_object_or_404(StockDocument, pk=document_id, company=company)
+        doc_type = stock_doc.document_type
+    else:
+        stock_doc = StockDocument(company=company, document_type=doc_type, created_by=request.user)
 
     if request.method == "POST":
         form = StockDocumentForm(
@@ -1146,13 +1156,16 @@ def stock_document_create(request, doc_type):
                     doc = form.save(commit=False)
                     doc.company = company
                     doc.document_type = doc_type
-                    doc.created_by = request.user
+                    if not document_id: doc.created_by = request.user
                     doc.save()
 
                     formset.instance = doc
                     formset.save()
 
-                    create_stock_journal(doc, request.user)
+                    if not create_stock_journal(doc, request.user) and doc.journal_entry_id:
+                        doc.journal_entry.delete()
+                        doc.journal_entry = None
+                        doc.save(update_fields=["journal_entry"])
 
                 messages.success(request, "Stock document saved successfully.")
                 return redirect("stock_document_list", doc_type=doc_type)
@@ -1162,7 +1175,7 @@ def stock_document_create(request, doc_type):
             instance=stock_doc,
             company=company,
             document_type=doc_type,
-            initial={
+            initial=None if document_id else {
                 "document_date": timezone.localdate(),
                 "status": StockDocument.STATUS_POSTED,
             },
@@ -1187,7 +1200,7 @@ def stock_document_create(request, doc_type):
         "form": form,
         "formset": formset,
         "doc_type": doc_type,
-        "page_title": title_map.get(doc_type, "Create Stock Document"),
+        "page_title": f"Edit {stock_doc.get_document_type_display()}" if document_id else title_map.get(doc_type, "Create Stock Document"),
         "button_text": "Save & Generate Journal",
     })
 

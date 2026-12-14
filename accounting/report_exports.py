@@ -515,11 +515,10 @@ def pdf_trial_balance(company, date_from, date_to):
 
 def export_journal_report(company, date_from, date_to):
     wb, ws = make_workbook("Journal Report")
-    add_report_title(ws, company, "Journal Report", date_from, date_to, 8)
+    add_report_title(ws, company, "Journal Report", date_from, date_to, 7)
 
     headers = [
         "Date",
-        "Journal No",
         "Reference No",
         "Description",
         "Account Code",
@@ -548,7 +547,6 @@ def export_journal_report(company, date_from, date_to):
         for line in entry.lines.all():
             ws.append([
                 entry.entry_date,
-                entry.entry_no,
                 entry.reference_no,
                 entry.description,
                 line.account.code,
@@ -557,7 +555,7 @@ def export_journal_report(company, date_from, date_to):
                 money(line.credit),
             ])
 
-    style_money_columns(ws, [7, 8])
+    style_money_columns(ws, [6, 7])
     auto_width(ws)
     return write_response(wb, "Journal Report.xlsx")
 
@@ -582,7 +580,6 @@ def pdf_journal_report(company, date_from, date_to):
         for line in entry.lines.all():
             rows.append([
                 entry.entry_date.strftime("%d-%m-%Y"),
-                entry.entry_no,
                 entry.reference_no,
                 line.account.code,
                 line.account.name,
@@ -594,7 +591,7 @@ def pdf_journal_report(company, date_from, date_to):
         company,
         "Journal Report",
         report_subtitle(date_from, date_to),
-        ["Date", "Journal No", "Ref", "Code", "Account", "Debit", "Credit"],
+        ["Date", "Ref", "Code", "Account", "Debit", "Credit"],
         rows,
         "Journal Report.pdf",
     )

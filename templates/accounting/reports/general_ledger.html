@@ -16,7 +16,7 @@
     </div>
     <div class="kpi-card">
         <span>Click Row</span>
-        <strong>Journal Detail</strong>
+        <strong>Edit Journal</strong>
     </div>
 </section>
 {% endblock %}
@@ -226,7 +226,7 @@
         </h2>
         <h3>General Ledger</h3>
         <p>From {{ date_from }} To {{ date_to }}</p>
-        <div class="gl-click-note">Click any transaction row to view journal detail</div>
+        <div class="gl-click-note">Click any transaction row to edit the transaction</div>
     </div>
 
     <table class="gl-table">
@@ -238,15 +238,15 @@
                 <th class="gl-account">Account</th>
                 <th class="gl-description">Description</th>
                 <th class="gl-money">Debit</th>
-                <th class="gl-money">Credit</th>
+                <th class="gl-money">Credit</th><th class="no-print">Action</th>
             </tr>
         </thead>
 
         <tbody>
             {% for line in general_ledger_rows %}
                 <tr class="gl-row"
-                    title="Click to view journal detail"
-                    onclick="window.location.href='{% url 'journal_detail' line.journal_entry.id %}'">
+                    title="Click to edit the transaction"
+                    onclick="window.open('{% url 'journal_edit' line.journal_entry.id %}', '_blank', 'noopener')">
 
                     <td class="gl-date">
                         {{ line.journal_entry.entry_date }}
@@ -284,10 +284,11 @@
                             ${{ line.credit }}
                         {% endif %}
                     </td>
+                    <td class="no-print"><a class="hero-btn" href="{% url 'journal_edit' line.journal_entry.id %}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Edit</a></td>
                 </tr>
             {% empty %}
                 <tr>
-                    <td colspan="7">
+                    <td colspan="8">
                         <div class="gl-empty">No general ledger data.</div>
                     </td>
                 </tr>

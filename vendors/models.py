@@ -1,4 +1,5 @@
 from decimal import Decimal
+from .tax import split_vat, VAT10_INCLUSIVE, VAT_RATE
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -247,7 +248,7 @@ class PurchaseBill(models.Model):
 
     def recalculate_totals(self, save=True):
         item_subtotal = self.item_lines.aggregate(total=models.Sum("line_amount"))["total"] or Decimal("0.00")
-        expense_subtotal = self.expense_lines.aggregate(total=models.Sum("amount"))["total"] or Decimal("0.00")
+        expense_subtotal = sum((line.net_amount for line in self.expense_lines.all()), Decimal("0.00"))
         item_vat = self.item_lines.aggregate(total=models.Sum("vat_amount"))["total"] or Decimal("0.00")
         expense_vat = self.expense_lines.aggregate(total=models.Sum("vat_amount"))["total"] or Decimal("0.00")
 
@@ -288,10 +289,12 @@ class PurchaseBillItemLine(models.Model):
     TAX_NA = "NA"
     TAX_VAT0 = "VAT0"
     TAX_VAT10 = "VAT10"
+    TAX_VAT10_INCL = VAT10_INCLUSIVE
     TAX_CHOICES = [
         (TAX_NA, "N/A"),
         (TAX_VAT0, "VAT 0%"),
-        (TAX_VAT10, "VAT 10%"),
+        (TAX_VAT10, "VAT 10% Exclusive"),
+        (TAX_VAT10_INCL, "VAT 10% Inclusive"),
     ]
 
     bill = models.ForeignKey(PurchaseBill, on_delete=models.CASCADE, related_name="item_lines")
@@ -317,11 +320,13 @@ class PurchaseBillItemLine(models.Model):
 
     @property
     def tax_rate(self):
-        return Decimal("0.10") if self.tax_code == self.TAX_VAT10 else Decimal("0.00")
+        return VAT_RATE if self.tax_code in (self.TAX_VAT10, self.TAX_VAT10_INCL) else Decimal("0.00")
 
     def save(self, *args, **kwargs):
-        self.line_amount = (self.qty or Decimal("0.00")) * (self.unit_cost or Decimal("0.00"))
-        self.vat_amount = (self.line_amount * self.tax_rate).quantize(Decimal("0.01"))
+        entered = (self.qty or Decimal("0.00")) * (self.unit_cost or Decimal("0.00"))
+        self.line_amount, self.vat_amount, _ = split_vat(entered, self.tax_code)
+        if kwargs.get("update_fields") is not None and set(kwargs["update_fields"]) & {"qty", "unit_cost", "tax_code"}:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"line_amount", "vat_amount"}
         if not self.unit_name and self.item_id and self.item.unit_set_id:
             self.unit_name = self.item.unit_set.default_purchase or self.item.unit_set.base_unit
         if not self.account_id and self.item_id:
@@ -345,10 +350,12 @@ class PurchaseBillExpenseLine(models.Model):
     TAX_NA = "NA"
     TAX_VAT0 = "VAT0"
     TAX_VAT10 = "VAT10"
+    TAX_VAT10_INCL = VAT10_INCLUSIVE
     TAX_CHOICES = [
         (TAX_NA, "N/A"),
         (TAX_VAT0, "VAT 0%"),
-        (TAX_VAT10, "VAT 10%"),
+        (TAX_VAT10, "VAT 10% Exclusive"),
+        (TAX_VAT10_INCL, "VAT 10% Inclusive"),
     ]
 
     bill = models.ForeignKey(PurchaseBill, on_delete=models.CASCADE, related_name="expense_lines")
@@ -367,11 +374,20 @@ class PurchaseBillExpenseLine(models.Model):
 
     @property
     def tax_rate(self):
-        return Decimal("0.10") if self.tax_code == self.TAX_VAT10 else Decimal("0.00")
+        return VAT_RATE if self.tax_code in (self.TAX_VAT10, self.TAX_VAT10_INCL) else Decimal("0.00")
+
+    @property
+    def net_amount(self):
+        return split_vat(self.amount, self.tax_code)[0]
+
+    @property
+    def gross_amount(self):
+        return self.net_amount + self.vat_amount
 
     def save(self, *args, **kwargs):
-        amount = self.amount or Decimal("0.00")
-        self.vat_amount = (amount * self.tax_rate).quantize(Decimal("0.01"))
+        _, self.vat_amount, _ = split_vat(self.amount, self.tax_code)
+        if kwargs.get("update_fields") is not None and set(kwargs["update_fields"]) & {"amount", "tax_code"}:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"vat_amount"}
         super().save(*args, **kwargs)
 
     def clean(self):
@@ -414,9 +430,7 @@ class VendorPayment(models.Model):
         allocations = self.allocations.aggregate(total=models.Sum("amount"))["total"] or Decimal("0.00")
         charges = Decimal("0.00")
         for charge in self.other_charges.all():
-            amount = charge.amount or Decimal("0.00")
-            tax = charge.tax_amount
-            charges += amount + tax
+            charges += charge.gross_amount
         self.total_amount = allocations + charges
         if save:
             self.save(update_fields=["total_amount"])
@@ -434,11 +448,13 @@ class VendorPaymentAllocation(models.Model):
 class VendorPaymentOtherCharge(models.Model):
     TAX_NA = "NA"
     TAX_VAT10 = "VAT10"
+    TAX_VAT10_INCL = VAT10_INCLUSIVE
     TAX_VAT0 = "VAT0"
     TAX_EXEMPT = "EXEMPT"
     TAX_CHOICES = [
         (TAX_NA, "NA"),
-        (TAX_VAT10, "VAT 10%"),
+        (TAX_VAT10, "VAT 10% Exclusive"),
+        (TAX_VAT10_INCL, "VAT 10% Inclusive"),
         (TAX_VAT0, "VAT 0%"),
         (TAX_EXEMPT, "Tax Exempt"),
     ]
@@ -451,15 +467,16 @@ class VendorPaymentOtherCharge(models.Model):
 
     @property
     def tax_rate(self):
-        if self.tax_code == self.TAX_VAT10:
-            return Decimal("0.10")
-        return Decimal("0.00")
+        return VAT_RATE if self.tax_code in (self.TAX_VAT10, self.TAX_VAT10_INCL) else Decimal("0.00")
+
+    @property
+    def net_amount(self):
+        return split_vat(self.amount, self.tax_code)[0]
 
     @property
     def tax_amount(self):
-        amount = self.amount or Decimal("0.00")
-        return (amount * self.tax_rate).quantize(Decimal("0.01"))
+        return split_vat(self.amount, self.tax_code)[1]
 
     @property
     def gross_amount(self):
-        return (self.amount or Decimal("0.00")) + self.tax_amount
+        return split_vat(self.amount, self.tax_code)[2]

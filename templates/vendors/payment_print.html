@@ -81,19 +81,21 @@ th{background:#eef6f8;font-size:9px;text-transform:uppercase}th,td{border:1px so
   {% if payment.other_charges.all %}
   <h2>Apply to Expenses / Other Charge</h2>
   <table>
-    <thead><tr><th>#</th><th>Description</th><th>Amount</th><th>Account</th></tr></thead>
+    <thead><tr><th>#</th><th>Description</th><th>Subtotal</th><th>Account</th><th>VAT</th><th>VAT Type</th></tr></thead>
     <tbody>
       {% for row in payment.other_charges.all %}
       {% if row.amount %}
       <tr>
         <td>{{ forloop.counter }}</td>
         <td>{{ row.memo }}</td>
-        <td class="num">{{ row.amount|floatformat:2 }}</td>
+        <td class="num">{{ row.net_amount|floatformat:2 }}</td>
         <td>{{ row.account }}</td>
+        <td class="num">{{ row.tax_amount|floatformat:2 }}</td>
+        <td>{{ row.get_tax_code_display }}</td>
       </tr>
       {% endif %}
       {% empty %}
-      <tr><td colspan="4" class="empty">No other charge details.</td></tr>
+      <tr><td colspan="6" class="empty">No other charge details.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -103,6 +105,7 @@ th{background:#eef6f8;font-size:9px;text-transform:uppercase}th,td{border:1px so
     <div><span>Invoice Payment</span><b>${{ allocation_payment|floatformat:2 }}</b></div>
     <div><span>Discount</span><b>-${{ allocation_discount|floatformat:2 }}</b></div>
     <div><span>Other Charge</span><b>${{ other_charge_total|floatformat:2 }}</b></div>
+    <div><span>VAT</span><b>${{ other_charge_vat|floatformat:2 }}</b></div>
     <div><span>Grand Total Paid</span><b>${{ payment.total_amount|floatformat:2 }}</b></div>
   </div>
 </div>

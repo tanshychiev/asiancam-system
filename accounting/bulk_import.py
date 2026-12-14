@@ -1,7 +1,8 @@
+from core.import_preview import review_import
 """Company-scoped Excel import for accounting documents (one row per line)."""
 from collections import OrderedDict
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from io import BytesIO
 
 from django.contrib.auth.decorators import login_required
@@ -15,6 +16,8 @@ from openpyxl.styles import Font, PatternFill
 from core.models import Company
 from accounting.models import ChartOfAccount
 from accounting.views import require_company_access
+from vendors.defaults import general_vendor
+from vendors.forms import find_default_ap_account, find_default_input_vat_account
 from vendors.models import (Vendor, PurchaseBill, PurchaseBillItemLine,
     PurchaseBillExpenseLine, VendorPayment, VendorPaymentAllocation)
 from customers.models import (Customer, SalesInvoice, SalesInvoiceLine,
@@ -23,8 +26,8 @@ from stock.models import Item
 
 CONFIG = {
     "purchase-bills": ("Purchase Bills", PurchaseBill,
-        ["number","date","vendor_code","ap_account","vat_account","due_date","memo","item_code","description","quantity","unit_price","line_account","tax_code"],
-        ["PB-001","2026-01-01","V001","AP_CODE","","2026-01-31","", "ITEM001","Example item",2,10,"","NA"]),
+        ["number","date","vendor_code","ap_account","vat_account","due_date","memo","item_code","description","quantity","unit_price","line_account","tax_code","total_amount"],
+        ["PB-001","2026-01-01","V001","AP_CODE","","2026-01-31","", "ITEM001","Example item",2,10,"","NA",20]),
     "sales-invoices": ("Sales Invoices", SalesInvoice,
         ["number","date","customer_code","ar_account","due_date","memo","item_code","description","quantity","unit_price","revenue_account","tax_rate","discount_amount"],
         ["INV-001","2026-01-01","C001","AR_CODE","2026-01-31","","ITEM001","Example sale",2,15,"",0,0]),
@@ -102,7 +105,7 @@ def groups(file, columns):
             raise ValueError("Maximum 2,000 data rows and 60 columns")
         rows = iter(sheet.values)
         headers = [txt(v).lower() for v in next(rows, ())]
-        if len(headers) != len(set(headers)) or set(headers) != set(columns):
+        if len(headers) != len(set(headers)) or (set(headers) != set(columns) and not ("total_amount" in columns and set(headers) == set(columns) - {"total_amount"})):
             raise ValueError("Excel headers must match the downloaded sample exactly (order may vary)")
         result = OrderedDict()
         for i, vals in enumerate(rows, 2):
@@ -132,7 +135,7 @@ def consistent(rows, keys):
                 raise ValueError(f"Row {i}: repeat the same {key} for every line of a document")
     return first
 
-def create_document(kind, company, user, rows):
+def create_document(kind, company, user, rows, vat_override=""):
     from vendors.views import create_purchase_bill_journal, create_vendor_payment_journal
     from customers.views import create_sales_invoice_journal, create_customer_receipt_journal
     headers = {
@@ -148,26 +151,38 @@ def create_document(kind, company, user, rows):
         raise ValueError(f"Document {number} already exists; no records overwritten")
     common = dict(company=company,number=number,created_by=user,status="posted",memo=txt(r.get("memo")))
     if kind == "purchase-bills":
-        doc = save(PurchaseBill(**common, vendor=lookup(Vendor,company,required(r,"vendor_code"),is_active=True),
+        doc = save(PurchaseBill(**common, vendor=lookup(Vendor,company,txt(r.get("vendor_code")),is_active=True) if txt(r.get("vendor_code")) else general_vendor(company,user,create=True),
             bill_date=day(r,"date"),due_date=day(r,"due_date",True),
-            accounts_payable_account=account(company,required(r,"ap_account")),
-            input_vat_account=account(company,txt(r.get("vat_account"))) if txt(r.get("vat_account")) else None))
+            accounts_payable_account=account(company,txt(r.get("ap_account")),find_default_ap_account(company)),
+            input_vat_account=account(company,txt(r.get("vat_account"))) if txt(r.get("vat_account")) else find_default_input_vat_account(company)))
         for i, line in rows:
             try:
-                tax = txt(line.get("tax_code")) or "NA"
+                tax = vat_override or txt(line.get("tax_code")).upper() or "NA"
+                if tax == "VAT10_EXCL": tax = "VAT10"
+                if tax not in {"NA","VAT0","VAT10","VAT10_INCL"}:
+                    raise ValueError("tax_code must be NA, VAT0, VAT10 (exclusive) or VAT10_INCL (inclusive)")
                 description = txt(line.get("description"))
-                qty = money(line,"quantity")
-                price = money(line,"unit_price")
-                if qty <= 0 or price <= 0:
-                    raise ValueError("quantity and unit_price must be positive")
-                if tax == "VAT10" and not doc.input_vat_account_id:
+                total = money(line,"total_amount") if txt(line.get("total_amount")) else None
+                item_code = txt(line.get("item_code"))
+                # total_amount is the input line value: gross for inclusive,
+                # net for exclusive. For items it must equal quantity × price.
+                if total is not None and not item_code and not txt(line.get("quantity")) and not txt(line.get("unit_price")):
+                    qty, price = Decimal("1"), total
+                else:
+                    qty, price = money(line,"quantity"), money(line,"unit_price")
+                base = (qty * price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+                if qty <= 0 or price <= 0 or base <= 0:
+                    raise ValueError("quantity, unit_price and total must be positive")
+                if total is not None and total != base:
+                    raise ValueError("total_amount must equal quantity × unit_price in the selected VAT mode")
+                if tax in {"VAT10", "VAT10_INCL"} and not doc.input_vat_account_id:
                     raise ValueError("vat_account is required for VAT10")
                 if txt(line.get("item_code")):
                     item = lookup(Item,company,required(line,"item_code"),is_active=True)
                     save(PurchaseBillItemLine(bill=doc,item=item,description=description,qty=qty,unit_cost=price,
                         account=account(company,txt(line.get("line_account")),item.inventory_account),tax_code=tax))
                 else:
-                    save(PurchaseBillExpenseLine(bill=doc,description=required(line,"description"),amount=qty*price,
+                    save(PurchaseBillExpenseLine(bill=doc,description=required(line,"description"),amount=base,
                         account=account(company,required(line,"line_account")),tax_code=tax))
             except Exception as exc:
                 raise ValueError(f"Row {i}: {exc}")
@@ -195,10 +210,10 @@ def create_document(kind, company, user, rows):
     else:
         vendor = kind == "vendor-payments"
         if vendor:
-            party=lookup(Vendor,company,required(r,"vendor_code"),is_active=True)
+            party=lookup(Vendor,company,txt(r.get("vendor_code")),is_active=True) if txt(r.get("vendor_code")) else general_vendor(company,user,create=True)
             doc=save(VendorPayment(**common,vendor=party,payment_date=day(r,"date"),
                 payment_account=account(company,required(r,"payment_account")),
-                accounts_payable_account=account(company,required(r,"ap_account")),
+                accounts_payable_account=account(company,txt(r.get("ap_account")),find_default_ap_account(company)),
                 payment_method=txt(r.get("payment_method")) or "Cash"))
         else:
             party=lookup(Customer,company,required(r,"customer_code"),is_active=True)
@@ -230,6 +245,8 @@ def create_document(kind, company, user, rows):
             except Exception as exc:
                 raise ValueError(f"Row {i}: {exc}")
         doc.recalculate_total()
+        if vendor and doc.payment_account_id == doc.accounts_payable_account_id:
+            raise ValueError("Payment and A/P accounts must be different for invoice payments")
         entry=create_vendor_payment_journal(doc,user) if vendor else create_customer_receipt_journal(doc,user)
     if not entry or doc.total_amount <= 0:
         raise ValueError("Document must have a positive total and a journal")
@@ -251,6 +268,7 @@ def bulk_import_home(request):
     return render(request,"accounting/bulk_import_home.html",{"company":company,"types": [(k,v[0]) for k,v in CONFIG.items()]})
 
 @login_required
+@review_import(document=True)
 def bulk_import_document(request,kind):
     company,response=require_import_access(request)
     if response: return response
@@ -270,7 +288,7 @@ def bulk_import_document(request,kind):
                 for rows in data.values():
                     try:
                         with transaction.atomic():
-                            create_document(kind,company,request.user,rows)
+                            create_document(kind,company,request.user,rows,request.POST.get("vat_override", ""))
                         count+=1
                     except Exception as exc:
                         errors.append(f"Document {rows[0][1].get('number')} (row {rows[0][0]}): {exc}")
@@ -280,6 +298,7 @@ def bulk_import_document(request,kind):
                 imported=not errors and mode=="import"
         except Exception as exc:
             errors.append(str(exc))
+    request.import_errors = errors
     return render(request,"accounting/bulk_import_document.html",dict(company=company,kind=kind,title=title,columns=columns,errors=errors,count=count,validated=validated,imported=imported))
 
 @login_required
@@ -302,7 +321,7 @@ def bulk_import_sample(request,kind):
         "One row per line or allocation. Repeat identical header values for the same document number.",
         "Use unique document numbers. Existing documents are rejected; they are never overwritten.",
         "Date format YYYY-MM-DD; amounts in USD; max two decimals. Validate first.",
-        "Purchase bills: leave item_code blank for expense lines and specify line_account; tax_code NA, VAT0 or VAT10.",
+        "Purchase bills: tax_code VAT10 = VAT 10% exclusive (net input); VAT10_INCL = VAT 10% inclusive (gross input); VAT0 = 0%; NA = non-VAT. total_amount equals quantity × unit_price in the selected mode. Expense rows may enter total_amount only. Blank vendor uses General Vendor.",
         "Sales invoices: leave item_code blank for services and specify revenue_account; tax_rate 0 or 10.",
         "Payments/receipts: allocate to existing posted bills/invoices using their numbers; no overpayments.",
         "Any error rolls back the whole file. Import posts documents and journals."

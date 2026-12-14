@@ -35,6 +35,7 @@ urlpatterns = [
     # GENERIC STOCK DOCUMENT URLS
     # Important: your templates/views use these names
     # =========================
+    path("documents/edit/<int:document_id>/", views.stock_document_create, name="stock_document_edit"),
     path(
         "documents/<str:doc_type>/",
         views.stock_document_list,
