@@ -1,0 +1,11 @@
+#ac-tabs[hidden],#ac-tab-panels[hidden],#ac-original-page[hidden],.ac-tab-frame[hidden]{display:none!important}
+#ac-tabs{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:8px 14px;background:#eaf5fc;border-bottom:1px solid #c4e3f4;position:relative;z-index:2}
+.ac-tab{display:flex;align-items:center;flex:none;border:1px solid #c4e3f4;background:#f8fcff;border-radius:8px;overflow:hidden}
+.ac-tab.active{background:#fff;border-color:#159de0;box-shadow:0 1px 3px #056fae24}
+.ac-tab button{border:0;background:transparent;color:#18344a;font:inherit;cursor:pointer;padding:8px 10px;white-space:nowrap}
+.ac-tab button[role=tab]{font-size:13px;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.ac-tab.active button[role=tab]{font-weight:700;color:#056fae}
+.ac-tab .ac-tab-close{padding:7px 9px;font-size:16px;color:#64748b}
+.ac-tab .ac-tab-close:hover{background:#fee2e2;color:#b91c1c}
+.ac-tab-frame{display:block;width:100%;border:0;background:#f6fbff;min-height:240px}
+.ac-embedded .main-navbar,.ac-embedded #ac-tabs,.ac-embedded #ac-tab-panels{display:none!important}

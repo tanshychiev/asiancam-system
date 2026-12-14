@@ -7,6 +7,8 @@
 
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>if (window.self !== window.top) document.documentElement.classList.add('ac-embedded');</script>
+<link rel="stylesheet" href="{% static 'asian_tabs.css' %}">
 
     <!-- Professional font for English + Khmer -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2453,7 +2455,9 @@ html, body { max-width:100%; overflow-x:hidden; }
 
 </nav>
 
-<div class="page-shell">
+<div id="ac-tabs" role="tablist" aria-label="Open AsianCam functions" hidden></div>
+<div id="ac-tab-panels" hidden></div>
+<div class="page-shell" id="ac-original-page" data-company="{{ request.session.selected_company_id|default_if_none:'' }}">
     <main class="page-content">
 
         {% if messages %}
@@ -2562,5 +2566,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
+<script src="{% static 'asian_tabs.js' %}" defer></script>
 </body>
 </html>

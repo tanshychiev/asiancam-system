@@ -11,7 +11,7 @@ from accounting.bulk_import import CONFIG
 from accounting.models import ChartOfAccount, JournalEntry
 from core.models import Company
 from vendors.defaults import next_payment_number
-from vendors.forms import VendorPaymentForm, PurchaseBillForm
+from vendors.forms import VendorPaymentForm, PurchaseBillForm, VendorPaymentOtherChargeForm, VendorPaymentOtherChargeFormSet
 from vendors.models import Vendor, PurchaseBill, VendorPayment, VendorPaymentOtherCharge
 from stock.models import Item
 from customers.models import Customer
@@ -274,3 +274,30 @@ class UpdateRequirementsTests(TestCase):
         self.assertEqual(split_vat(Decimal("100"),"VAT10"),(Decimal("100.00"),Decimal("10.00"),Decimal("110.00")))
         self.assertEqual(split_vat(Decimal("100"),"VAT0"),(Decimal("100.00"),Decimal("0.00"),Decimal("100.00")))
         self.assertEqual(split_vat(Decimal("100"),"NA"),(Decimal("100.00"),Decimal("0.00"),Decimal("100.00")))
+
+    def test_new_payment_charge_defaults_to_vat10(self):
+        form = VendorPaymentOtherChargeForm(company=self.company)
+        self.assertEqual(form['tax_code'].value(), 'VAT10')
+        forms = VendorPaymentOtherChargeFormSet(form_kwargs={'company': self.company})
+        self.assertEqual(forms.empty_form['tax_code'].value(), 'VAT10')
+        bound = VendorPaymentOtherChargeFormSet(data={
+            'other_charges-TOTAL_FORMS': '1', 'other_charges-INITIAL_FORMS': '0',
+            'other_charges-0-memo': '', 'other_charges-0-amount': '0',
+            'other_charges-0-account': '', 'other_charges-0-tax_code': 'VAT10',
+        }, form_kwargs={'company': self.company})
+        self.assertFalse(bound.forms[0].has_changed())
+        self.assertTrue(bound.is_valid(), bound.errors)
+        old = VendorPaymentOtherCharge(tax_code='NA')
+        self.assertEqual(VendorPaymentOtherChargeForm(instance=old, company=self.company)['tax_code'].value(), 'NA')
+
+    def test_chart_import_button_and_same_origin_tabs(self):
+        response = self.client.get(reverse('chart_of_accounts'))
+        self.assertContains(response, reverse('coa_import'))
+        self.assertContains(response, 'Import Excel')
+        self.assertContains(response, 'asian_tabs.js')
+        self.assertEqual(response.headers['X-Frame-Options'], 'SAMEORIGIN')
+        self.assertEqual(self.client.get(reverse('coa_import_sample')).status_code, 200)
+
+    def test_tab_rejects_stale_company_submission(self):
+        response = self.client.post(reverse('coa_import'), {'ac_tab_company': '999999'})
+        self.assertEqual(response.status_code, 409)

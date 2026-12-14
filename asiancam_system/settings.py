@@ -59,6 +59,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "core.tab_middleware.InternalTabCompanyMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -177,3 +178,6 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard_home"
 
 LOGOUT_REDIRECT_URL = "login"
+
+# Internal accounting tabs embed only pages from this same origin.
+X_FRAME_OPTIONS = "SAMEORIGIN"

@@ -5,6 +5,14 @@ from django.utils import timezone
 from clients.models import Client
 
 
+def current_year():
+    return timezone.localdate().year
+
+
+def current_month():
+    return timezone.localdate().month
+
+
 class MonthlyWorkspace(models.Model):
     STATUS_PENDING = "pending"
     STATUS_IN_PROGRESS = "in_progress"
@@ -23,8 +31,8 @@ class MonthlyWorkspace(models.Model):
     ]
 
     client = models.ForeignKey(Client, on_delete=models.CASCADE, related_name="workspaces")
-    year = models.PositiveIntegerField(default=timezone.localdate().year)
-    month = models.PositiveIntegerField(default=timezone.localdate().month)
+    year = models.PositiveIntegerField(default=current_year)
+    month = models.PositiveIntegerField(default=current_month)
 
     title = models.CharField(max_length=200, blank=True)
 

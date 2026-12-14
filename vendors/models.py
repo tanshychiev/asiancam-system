@@ -463,7 +463,7 @@ class VendorPaymentOtherCharge(models.Model):
     memo = models.CharField(max_length=255)
     amount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     account = models.ForeignKey(ChartOfAccount, on_delete=models.PROTECT, related_name="vendor_payment_other_charges")
-    tax_code = models.CharField(max_length=20, choices=TAX_CHOICES, default=TAX_NA)
+    tax_code = models.CharField(max_length=20, choices=TAX_CHOICES, default=TAX_VAT10)
 
     @property
     def tax_rate(self):
