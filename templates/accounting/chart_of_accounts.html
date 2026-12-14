@@ -11,62 +11,33 @@
     }
 
     .coa-hero {
-        border-radius: 32px;
-        padding: 30px;
-        margin-bottom: 20px;
-        background:
-            radial-gradient(circle at 88% 10%, rgba(103,217,255,.38), transparent 28%),
-            linear-gradient(135deg, rgba(255,255,255,.96), rgba(234,248,255,.98));
-        border: 1px solid #d7efff;
-        box-shadow: 0 18px 45px rgba(0,113,188,.13);
+        border: 1px solid #d8e9f5;
+        border-radius: 20px;
+        padding: 26px 28px;
+        margin-bottom: 18px;
+        background: linear-gradient(115deg,#fff 40%,#edf9ff 100%);
+        box-shadow: 0 8px 24px rgba(23,89,135,.06);
         display: flex;
         justify-content: space-between;
         align-items: center;
-        gap: 18px;
+        gap: 24px;
     }
-
-    .coa-hero h1 {
-        margin: 0;
-        color: #073763;
-        font-size: 32px;
-        font-weight: 950;
-    }
-
-    .coa-hero p {
-        margin: 8px 0 0;
-        color: #6b7c93;
-        font-size: 14px;
-        line-height: 1.6;
-    }
-
-    .hero-actions {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-    }
-
-    .hero-btn {
-        min-height: 44px;
-        padding: 0 20px;
-        border-radius: 999px;
-        font-weight: 950;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        white-space: nowrap;
-    }
-
-    .hero-btn.primary {
-        background: linear-gradient(135deg, #15aaf5, #67d9ff);
-        color: white;
-        box-shadow: 0 14px 28px rgba(21,170,245,.28);
-    }
-
-    .hero-btn.secondary {
-        background: white;
-        color: #0579bd;
-        border: 1px solid #cfeeff;
-    }
+    .coa-heading { flex: 1; min-width: 0; }
+    .coa-kicker { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: #0878b3; margin-bottom: 8px; }
+    .coa-hero h1 { margin: 0; color: #123b5d; font-size: 30px; line-height: 1.2; font-weight: 800; }
+    .coa-hero p { margin: 8px 0 0; color: #526c80; font-size: 13px; line-height: 1.6; }
+    .coa-company { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 15px; font-size: 12px; color: #526c80; }
+    .coa-company strong { color: #123b5d; overflow-wrap: anywhere; }
+    .coa-company a { color: #0878b3; font-weight: 700; padding: 4px 8px; border: 1px solid #cfe4f2; border-radius: 6px; background: #fff; }
+    .coa-company a:hover { background: #e9f6ff; }
+    .hero-actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+    .coa-page .hero-btn { min-height: 42px; padding: 0 15px; border-radius: 10px; font-size: 13px; font-weight: 750; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; text-decoration: none; transition: background .15s, box-shadow .15s; }
+    .coa-page .hero-btn svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .coa-page .hero-btn.primary { background: #087ebf; color: #fff; border: 1px solid #087ebf; box-shadow: 0 5px 12px #087ebf22; }
+    .coa-page .hero-btn.primary:hover { background: #056da6; }
+    .coa-page .hero-btn.secondary { background: #fff; color: #086da8; border: 1px solid #bcdced; }
+    .coa-page .hero-btn.secondary:hover { background: #edf8ff; }
+    .coa-page .hero-btn:focus-visible, .coa-company a:focus-visible { outline: 3px solid #59b9ed; outline-offset: 3px; }
 
     .setup-box {
         margin-bottom: 20px;
@@ -326,24 +297,56 @@
         }
     }
 
-    .filter-form .search-btn{margin-left:auto;}
+    .coa-page .stat-card { border-radius: 16px; box-shadow: 0 4px 14px #126d9a0a; }
+    .coa-page .filter-card { border-radius: 16px; padding: 14px; box-shadow: none; }
+    .coa-page .filter-form input, .coa-page .filter-form select { border-radius: 9px; font-weight: 600; min-width: 0; }
+    .coa-page .search-btn, .coa-page .clear-btn { border-radius: 9px; font-weight: 700; }
+    .coa-page .search-btn { background: #087ebf; box-shadow: none; }
+    .coa-page .coa-card { padding: 0; border-radius: 16px; box-shadow: 0 5px 18px #126d9a0b; }
+    .coa-page .coa-table { min-width: 1000px; }
+    .coa-page .coa-table th { font-weight: 700; letter-spacing: .3px; }
+    .coa-page .coa-table tr:hover td { background: #f1f8fd; }
+    .coa-page .small-btn { border-radius: 7px; font-weight: 700; }
+    .coa-page .action-row { flex-wrap: nowrap; }
+    .coa-page .filter-form .search-btn { margin-left: auto; }
+    @media (max-width: 1000px) {
+        .coa-page .stats-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+        .coa-page .hero-actions { justify-content: flex-start; width: 100%; }
+        .coa-page .hero-btn { width: auto; flex: 1 1 auto; }
+        .coa-page .coa-hero { gap: 18px; padding: 22px; }
+    }
+    @media (max-width: 520px) {
+        .coa-page .coa-hero { padding: 18px; }
+        .coa-page .coa-hero h1 { font-size: 25px; }
+        .coa-page .hero-actions { display: grid; grid-template-columns: minmax(0,1fr); }
+        .coa-page .stat-card { padding: 10px; }
+        .coa-page .stat-card span { font-size: 11px; }
+        .coa-page .stat-card strong { font-size: 23px; }
+    }
 </style>
 
 <div class="coa-page">
 
     <section class="coa-hero">
-        <div>
-            <h1>📒 Chart of Accounts</h1>
-            <p>
-                Company: <strong>{{ company.name }}</strong>.
-                Accounts are mapped to Balance Sheet, Profit & Loss, Cash Flow, and Trial Balance.
-            </p>
+        <div class="coa-heading">
+            <div class="coa-kicker">Accounting / Master data</div>
+            <h1>Chart of Accounts</h1>
+            <p>Manage account codes and mappings for financial reports.</p>
+            <div class="coa-company">
+                <span>Working company:</span><strong>{{ company.name }}</strong>
+                <a href="{% url 'company_list' %}">Change company</a>
+            </div>
         </div>
-
-        <div class="hero-actions">
-            <a href="{% url 'coa_import' %}" class="hero-btn">Import Excel</a>
-            <a href="{% url 'account_create' %}" class="hero-btn primary">➕ Create Account</a>
-            <a href="/companies/" class="hero-btn secondary">🏢 Change Company</a>
+        <div class="hero-actions" aria-label="Chart of Accounts actions">
+            <a href="{% url 'coa_import_sample' %}" class="hero-btn secondary" download>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download sample
+            </a>
+            <a href="{% url 'coa_import' %}" class="hero-btn secondary" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>Import Excel
+            </a>
+            <a href="{% url 'account_create' %}" class="hero-btn primary" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create Account
+            </a>
         </div>
     </section>
 
@@ -384,11 +387,12 @@
             <input
                 type="text"
                 name="q"
+                aria-label="Search accounts"
                 value="{{ query }}"
                 placeholder="Search code, account name, local name..."
             >
 
-            <select name="account_type">
+            <select name="account_type" aria-label="Account type">
                 <option value="">All Account Types</option>
                 {% for value, label in account_type_choices %}
                     <option value="{{ value }}" {% if account_type == value %}selected{% endif %}>
@@ -397,7 +401,7 @@
                 {% endfor %}
             </select>
 
-            <select name="report_type">
+            <select name="report_type" aria-label="Report type">
                 <option value="">All Reports</option>
                 {% for value, label in report_type_choices %}
                     <option value="{{ value }}" {% if report_type == value %}selected{% endif %}>

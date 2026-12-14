@@ -4,9 +4,34 @@
 <style>
 .review-wrap{max-width:1400px;margin:20px auto;padding:0 18px}.review-box{background:#fff;border:1px solid #dbe3ee;border-radius:12px;padding:18px;margin:16px 0}.review-scroll{overflow:auto;max-height:480px}.review-wrap table{width:100%;border-collapse:collapse;font-size:13px}.review-wrap th,.review-wrap td{padding:8px 12px;border-bottom:1px solid #e1e7ef;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}.review-wrap th{background:#edf3fa;position:sticky;top:0}.review-wrap .changed{background:#fff3cc}.review-wrap .error-list{color:#a21b28}.review-wrap .confirm{background:#087e67;color:#fff;border:0;padding:12px 20px;border-radius:8px;cursor:pointer}.review-wrap .secondary{background:#e9f0fa;border:0;padding:10px 16px;border-radius:8px;cursor:pointer}.review-wrap summary{font-weight:700;cursor:pointer;padding:12px 0}.review-wrap .record{border-top:1px solid #dbe3ee;padding:7px 0}.review-wrap .badge{background:#e0f2fe;border-radius:6px;padding:4px 8px}.review-wrap .record table td:first-child{width:25%}
 </style>
-<div class="review-wrap">
+{% if request.resolver_match.url_name == 'coa_import' %}
+<style>
+.coa-review.review-wrap{max-width:1180px;margin:0 auto;padding:0;color:#173c56}
+.coa-review .cr-header{background:linear-gradient(115deg,#fff 45%,#edf9ff);border:1px solid #d8e9f5;border-radius:20px;padding:24px 28px;margin-bottom:18px}
+.coa-review .cr-kicker{font-size:11px;font-weight:800;letter-spacing:1.4px;color:#0878b3;text-transform:uppercase;margin-bottom:6px}
+.coa-review h1{font-size:29px;margin:0 0 8px;color:#123b5d;line-height:1.2}
+.coa-review h2{font-size:19px;color:#123b5d;margin:0 0 12px}
+.coa-review h3{font-size:17px;color:#123b5d;margin:0 0 6px}
+.coa-review p{font-size:13px;color:#526c80;line-height:1.6;margin:0 0 8px}
+.coa-review .cr-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border:1px solid #d8e9f5;border-radius:14px;padding:14px 18px;gap:12px;margin-bottom:20px}
+.coa-review .cr-step{display:flex;align-items:center;gap:10px;color:#526c80;font-size:12px;font-weight:700}
+.coa-review .cr-step span{width:30px;height:30px;display:grid;place-items:center;border:1px solid #d8e9f5;border-radius:50%;background:#f5f9fc;flex:none}
+.coa-review .cr-step[aria-current] {color:#086da8}.coa-review .cr-step[aria-current] span{background:#087ebf;color:#fff;border-color:#087ebf}
+.coa-review .review-box{border-color:#d8e9f5;border-radius:16px;padding:20px;box-shadow:0 6px 22px #126d9a0b;overflow:auto}
+.coa-review .cr-actions{justify-content:flex-end;flex-wrap:wrap}.coa-review .confirm{background:#087ebf;font-weight:700;border-radius:10px;min-height:44px}.coa-review .confirm:hover{background:#056da6}
+.coa-review .cr-actions a{color:#086da8;border:1px solid #bcdced;border-radius:10px;padding:11px 15px;font-size:13px;font-weight:700;background:#fff}
+.coa-review th{background:#eff8fd;color:#123b5d}.coa-review .changed{background:#fff7df}.coa-review .record{padding:8px 0}.coa-review .badge{color:#086da8;font-size:12px}
+@media(max-width:520px){.coa-review .cr-header,.coa-review .review-box{padding:16px}.coa-review h1{font-size:24px}.coa-review .cr-steps{padding:10px;gap:8px}.coa-review .cr-step{flex-direction:column;text-align:center;gap:5px;font-size:11px}}
+</style>
+{% endif %}
+<div class="review-wrap{% if request.resolver_match.url_name == 'coa_import' %} coa-review{% endif %}">
+  {% if request.resolver_match.url_name == 'coa_import' %}
+  <header class="cr-header"><div class="cr-kicker">Accounting / Excel import</div><h1>Review Chart of Accounts</h1><p>{{ company.name }} · No accounting records have been saved. Review all proposed changes below.</p></header>
+  <div class="cr-steps" aria-label="Import progress"><div class="cr-step"><span>1</span> Upload Excel</div><div class="cr-step" aria-current="step"><span>2</span> Review changes</div><div class="cr-step"><span>3</span> Confirm &amp; save</div></div>
+  {% else %}
   <h1>Review before confirming</h1>
   <p>{{ company.name }} · No accounting records have been saved. Review all proposed changes below.</p>
+  {% endif %}
   <div class="review-box">
     {% if errors %}<h3>Review issues</h3><ul class="error-list">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>{% else %}<h3>{{ count }} records checked</h3><p>Verify the new values and existing values before confirmation.</p>{% endif %}
     {% if purchase and token %}
@@ -23,7 +48,7 @@
       <button class="secondary" type="submit">Recalculate preview</button>
     </form>
     {% endif %}
-    <div style="display:flex;gap:12px;align-items:center;margin-top:15px">
+    <div class="cr-actions" style="display:flex;gap:12px;align-items:center;margin-top:15px">
       {% if can_confirm %}<form method="post">{% csrf_token %}<input type="hidden" name="review_token" value="{{ token }}"><input type="hidden" name="review_stage" value="confirm"><button class="confirm" type="submit">Confirm &amp; save all records</button></form>{% endif %}
       <a href="{{ start_url }}">Cancel / upload another file</a>
     </div>

@@ -1,13 +1,125 @@
 {% extends "base.html" %}
 {% block title %}Import Chart of Accounts{% endblock %}
 {% block content %}
-<div style="max-width:850px;margin:24px auto;background:#fff;padding:28px;border:1px solid #dbe4ee;border-radius:12px">
-<h1>Import Chart of Accounts</h1><p>{{ company.name }} · Create or update accounts by code. Review all changes before saving.</p>
-<a href="{% url 'coa_import_sample' %}">Download Excel sample</a>
-<form method="post" enctype="multipart/form-data" style="margin-top:24px">{% csrf_token %}
-<label>Excel file <input type="file" accept=".xlsx" name="file" required></label>
-<button type="submit" style="background:#087e67;color:white;border:0;padding:10px 16px;border-radius:7px">Preview Excel</button>
-</form><p>Required: code, name and account_type. Parent accounts must be group accounts. Blank optional columns use the sample/default values; remove unused optional columns to retain existing text fields.</p>
-<a href="{% url 'chart_of_accounts' %}">Back to Chart of Accounts</a>
+<style>
+.coa-import-page{max-width:1180px;margin:0 auto;color:#173c56;line-height:1.5}
+.coa-import-page *{box-sizing:border-box}
+.coa-import-page .ci-back{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:#086fa8;font-weight:700;margin-bottom:16px;text-decoration:none}
+.coa-import-page .ci-header{background:linear-gradient(115deg,#fff 45%,#edf9ff);border:1px solid #d8e9f5;border-radius:20px;padding:24px 28px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.coa-import-page .ci-kicker{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#0878b3;margin:0 0 6px}
+.coa-import-page h1{font-size:29px;line-height:1.2;color:#123b5d;margin:0 0 8px;font-weight:800}
+.coa-import-page h2{font-size:19px;line-height:1.3;color:#123b5d;margin:0 0 8px;font-weight:750}
+.coa-import-page p{margin:0;color:#526c80;font-size:13px;line-height:1.6}
+.coa-import-page .ci-company{padding:10px 14px;background:#fff;border:1px solid #d6e9f6;border-radius:10px;font-size:12px;max-width:100%;overflow-wrap:anywhere}
+.coa-import-page .ci-company span{display:block;color:#64798b;font-size:11px;margin-bottom:2px}
+.coa-import-page .ci-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border:1px solid #d8e9f5;border-radius:14px;padding:14px 18px;gap:12px;margin-bottom:20px}
+.coa-import-page .ci-step{display:flex;align-items:center;gap:10px;min-width:0;color:#526c80;font-size:12px;font-weight:700}
+.coa-import-page .ci-step-num{width:30px;height:30px;display:grid;place-items:center;border:1px solid #d8e9f5;border-radius:50%;color:#64798b;background:#f5f9fc;flex:none}
+.coa-import-page .ci-step:first-child{color:#086da8}
+.coa-import-page .ci-step:first-child .ci-step-num{background:#087ebf;color:#fff;border-color:#087ebf}
+.coa-import-page .ci-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.coa-import-page .ci-card{background:#fff;border:1px solid #d8e9f5;border-radius:18px;padding:24px;box-shadow:0 6px 22px #126d9a0b;min-width:0}
+.coa-import-page .ci-card-head{display:flex;gap:12px;align-items:center;margin-bottom:16px}
+.coa-import-page .ci-card-head h2{margin:0 0 3px}
+.coa-import-page .ci-icon{width:44px;height:44px;border-radius:12px;background:#eaf6ff;color:#087ebf;display:grid;place-items:center;flex:none}
+.coa-import-page svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.coa-import-page .ci-upload{border:2px dashed #b8d9ed;border-radius:14px;background:#f8fcff;padding:25px 18px;margin:18px 0;display:grid;gap:12px;justify-items:center;text-align:center}
+.coa-import-page .ci-upload:focus-within,.coa-import-page .ci-upload.ci-drag{border-color:#087ebf;background:#eef8ff}
+.coa-import-page .ci-upload .ci-icon{width:50px;height:50px}
+.coa-import-page .ci-upload label{font-size:15px;color:#123b5d;font-weight:750}
+.coa-import-page .ci-upload input{width:100%;max-width:100%;min-width:0;background:#fff;border:1px solid #cbdfea;border-radius:9px;padding:8px;font:inherit;font-size:13px;color:#173c56;cursor:pointer}
+.coa-import-page .ci-upload input::file-selector-button{background:#e7f4fc;color:#086da8;border:0;border-radius:6px;padding:9px 12px;margin-right:10px;font:inherit;font-weight:700;cursor:pointer}
+.coa-import-page .ci-file-status{font-size:12px;color:#526c80;overflow-wrap:anywhere;max-width:100%}
+.coa-import-page .ci-file-status.ci-error{color:#b42318}
+.coa-import-page .ci-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap}
+.coa-import-page .ci-btn{min-height:44px;padding:10px 16px;border:1px solid transparent;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:13px;font-weight:750;cursor:pointer;text-decoration:none;line-height:1.3}
+.coa-import-page .ci-btn-primary{background:#087ebf;color:#fff;border-color:#087ebf;box-shadow:0 5px 12px #087ebf22}
+.coa-import-page .ci-btn-primary:hover{background:#056da6}
+.coa-import-page .ci-btn-secondary{background:#fff;border-color:#bcdced;color:#086da8}
+.coa-import-page .ci-btn-secondary:hover{background:#edf8ff}
+.coa-import-page .ci-btn:focus-visible,.coa-import-page a:focus-visible,.coa-import-page input:focus-visible{outline:3px solid #59b9ed;outline-offset:3px}
+.coa-import-page .ci-btn-wide{width:100%;margin:16px 0 18px}
+.coa-import-page .ci-note{display:flex;align-items:flex-start;gap:8px;background:#f0f9f5;border:1px solid #d8eee2;border-radius:10px;padding:12px;margin-top:18px;color:#256346;font-size:12px;line-height:1.5}
+.coa-import-page .ci-note svg{width:17px;height:17px}
+.coa-import-page .ci-guide{border-top:1px solid #e4edf4;padding-top:17px}
+.coa-import-page .ci-guide h3{font-size:13px;margin:0 0 8px;color:#173c56}
+.coa-import-page .ci-guide ul{padding-left:18px;margin:8px 0;color:#526c80;font-size:12px;line-height:1.65}
+.coa-import-page .ci-guide li+li{margin-top:7px}
+.coa-import-page .ci-fields{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.coa-import-page .ci-fields code{font-size:11px;background:#edf6fc;color:#174e70;border-radius:5px;padding:4px 7px;overflow-wrap:anywhere}
+@media(max-width:850px){.coa-import-page .ci-grid{grid-template-columns:1fr}.coa-import-page .ci-header{padding:20px}.coa-import-page .ci-card{padding:20px}}
+@media(max-width:520px){.coa-import-page h1{font-size:24px}.coa-import-page .ci-steps{padding:10px;gap:8px}.coa-import-page .ci-step{flex-direction:column;text-align:center;font-size:11px;gap:5px}.coa-import-page .ci-card{padding:16px}.coa-import-page .ci-upload{padding:16px 10px}.coa-import-page .ci-actions .ci-btn{flex:1 1 auto}.coa-import-page .ci-company{width:100%}}
+</style>
+<div class="coa-import-page">
+  <a class="ci-back" href="{% url 'chart_of_accounts' %}"><span aria-hidden="true">←</span> Back to Chart of Accounts</a>
+  <header class="ci-header">
+    <div><div class="ci-kicker">Accounting / Excel import</div><h1>Import Chart of Accounts</h1><p>Create new accounts or update existing accounts by code.</p></div>
+    <div class="ci-company"><span>Working company</span><strong>{{ company.name }}</strong></div>
+  </header>
+  <div class="ci-steps" aria-label="Import progress">
+    <div class="ci-step" aria-current="step"><span class="ci-step-num">1</span> Upload Excel</div>
+    <div class="ci-step"><span class="ci-step-num">2</span> Review changes</div>
+    <div class="ci-step"><span class="ci-step-num">3</span> Confirm &amp; save</div>
+  </div>
+  <div class="ci-grid">
+    <section class="ci-card">
+      <div class="ci-card-head"><span class="ci-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg></span><div><h2>Upload Excel file</h2><p>Choose your completed Chart of Accounts workbook.</p></div></div>
+      <form method="post" enctype="multipart/form-data" id="coa-upload-form">{% csrf_token %}
+        <div class="ci-upload" id="coa-dropzone">
+          <span class="ci-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8zM14 3v5h5M8 12h8M8 16h8"/></svg></span>
+          <label for="coa-file">Select your Excel workbook</label>
+          <p>Choose a file or drag it here (.xlsx only).</p>
+          <input id="coa-file" type="file" accept=".xlsx" name="file" required aria-describedby="coa-file-status">
+          <div class="ci-file-status" id="coa-file-status" aria-live="polite">No file selected</div>
+        </div>
+        <div class="ci-actions">
+          <a class="ci-btn ci-btn-secondary" href="{% url 'chart_of_accounts' %}">Cancel</a>
+          <button class="ci-btn ci-btn-primary" type="submit">Upload &amp; preview <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+        </div>
+      </form>
+      <div class="ci-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span>Nothing is saved during preview. You can review current and new values before confirming the import.</span></div>
+    </section>
+    <aside class="ci-card">
+      <div class="ci-card-head"><span class="ci-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/></svg></span><div><h2>Excel sample</h2><p>Start with the correct column format.</p></div></div>
+      <a href="{% url 'coa_import_sample' %}" class="ci-btn ci-btn-secondary ci-btn-wide" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download Excel sample</a>
+      <div class="ci-guide">
+        <h3>Required columns</h3>
+        <div class="ci-fields"><code>code</code><code>name</code><code>account_type</code></div>
+        <h3>Before uploading</h3>
+        <ul>
+          <li>Keep the sample column headers unchanged. Account codes must be unique in the workbook.</li>
+          <li>Existing account codes are updated; new codes create accounts.</li>
+          <li>Parent accounts must be group accounts.</li>
+          <li>Blank optional fields may use defaults or clear values. Remove unused optional text columns to retain existing text.</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
 </div>
+<script>
+(() => {
+  const file = document.getElementById('coa-file');
+  const status = document.getElementById('coa-file-status');
+  const zone = document.getElementById('coa-dropzone');
+  if (!file || !status || !zone) return;
+  function showFile(){
+    const selected = file.files[0];
+    const invalid = selected && !/\.xlsx$/i.test(selected.name);
+    file.setCustomValidity(invalid ? 'Please select an .xlsx workbook.' : '');
+    status.classList.toggle('ci-error', Boolean(invalid));
+    status.textContent = invalid ? 'Please select an .xlsx workbook.' : selected ? selected.name + ' · ' + Math.max(1, Math.round(selected.size / 1024)) + ' KB' : 'No file selected';
+  }
+  file.addEventListener('change', showFile);
+  zone.addEventListener('dragover', event => { if (Array.from(event.dataTransfer.types).includes('Files')) { event.preventDefault(); zone.classList.add('ci-drag'); } });
+  zone.addEventListener('dragleave', event => { if (!zone.contains(event.relatedTarget)) zone.classList.remove('ci-drag'); });
+  zone.addEventListener('drop', event => {
+    event.preventDefault(); zone.classList.remove('ci-drag');
+    const selected = event.dataTransfer.files;
+    if (!selected.length) return;
+    if (selected.length !== 1) { status.textContent = 'Choose only one Excel workbook.'; status.classList.add('ci-error'); return; }
+    try { file.files = selected; showFile(); } catch (_) { status.textContent = 'Use Choose File to select your workbook.'; }
+  });
+  showFile();
+})();
+</script>
 {% endblock %}
